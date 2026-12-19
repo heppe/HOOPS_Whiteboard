@@ -71,9 +71,7 @@ char const* KindName(NodeKind k) {
         .SetWindowContrastColor(HPS::RGBAColor(0.68f, 0.69f, 0.72f, 1.0f));
     model.GetSegmentKey().GetVisibilityControl().SetLines(true).SetFaces(true).SetEdges(true);
 
-    diagram.LoadStarterExample();
     [self redraw];
-    [self zoomToFit];
     canvas.UpdateWithNotifier(HPS::Window::UpdateType::Complete).Wait();
 }
 
