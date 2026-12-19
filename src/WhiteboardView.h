@@ -19,6 +19,7 @@ enum class Tool { Select, Place, Connect };
     NodeKind placeKind;
     int selectedNode;
     int selectedEdge;
+    bool typingIntoSelected;
 
     // Drag & pan state
     bool draggingNode;

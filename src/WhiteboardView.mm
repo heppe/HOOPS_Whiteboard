@@ -26,6 +26,8 @@ char const* KindName(NodeKind k) {
         tool = Tool::Select;
         placeKind = NodeKind::Service;
         selectedNode = selectedEdge = -1;
+    typingIntoSelected = false;
+        typingIntoSelected = false;
         draggingNode = panning = spaceDown = false;
         dragOffsetX = dragOffsetY = 0;
         lastViewPoint = NSZeroPoint;
@@ -254,12 +256,14 @@ char const* KindName(NodeKind k) {
 - (void)clearDiagram {
     diagram.Clear();
     selectedNode = selectedEdge = connectFrom = -1;
+    typingIntoSelected = false;
     [self redraw];
 }
 
 - (void)loadExample {
     diagram.LoadStarterExample();
     selectedNode = selectedEdge = connectFrom = -1;
+    typingIntoSelected = false;
     [self redraw];
     [self zoomToFit];
 }
@@ -268,6 +272,7 @@ char const* KindName(NodeKind k) {
     if (selectedNode >= 0) diagram.RemoveNode(selectedNode);
     else if (selectedEdge >= 0) diagram.RemoveEdge(selectedEdge);
     selectedNode = selectedEdge = -1;
+    typingIntoSelected = false;
     [self redraw];
 }
 
@@ -311,6 +316,7 @@ char const* KindName(NodeKind k) {
     NSPoint p = [self convertPoint:[self.window mouseLocationOutsideOfEventStream] fromView:nil];
     HPS::Point w = NSPointInRect(p, self.bounds) ? [self worldPointForViewPoint:p] : [self cameraTarget];
     selectedNode = diagram.AddNode(NodeKind::Service, w.x, w.y);
+    typingIntoSelected = false;
     selectedEdge = -1;
     [self redraw];
 }
@@ -332,6 +338,7 @@ char const* KindName(NodeKind k) {
 
     if (tool == Tool::Place) {
         selectedNode = diagram.AddNode(placeKind, w.x, w.y);
+        typingIntoSelected = false;
         selectedEdge = -1;
         [self redraw];
         return;
@@ -358,6 +365,7 @@ char const* KindName(NodeKind k) {
         return;
     }
     if (hit >= 0) {
+        if (selectedNode != hit) typingIntoSelected = false;
         selectedNode = hit;
         selectedEdge = -1;
         if (Node* n = diagram.FindNode(hit)) {
@@ -371,6 +379,7 @@ char const* KindName(NodeKind k) {
         int edge = diagram.HitEdge(w.x, w.y, 8.0f * std::max(wxPerPt, wyPerPt));
         selectedEdge = edge;
         selectedNode = -1;
+        typingIntoSelected = false;
         if (edge < 0) {
             panning = true;
             lastViewPoint = [self convertPoint:e.locationInWindow fromView:nil];
@@ -451,10 +460,52 @@ char const* KindName(NodeKind k) {
 // ---- Keyboard -----------------------------------------------------------
 
 - (void)keyDown:(NSEvent*)e {
+    NSEventModifierFlags mods = e.modifierFlags &
+        (NSEventModifierFlagCommand | NSEventModifierFlagControl | NSEventModifierFlagOption);
+    if (mods != 0) {
+        [super keyDown:e];
+        return;
+    }
+
+    NSString* typed = e.characters;
     NSString* chars = e.charactersIgnoringModifiers;
     if (chars.length == 0) return;
     unichar c = [chars characterAtIndex:0];
     unsigned short key = e.keyCode;
+
+    if (selectedNode >= 0) {
+        if (Node* n = diagram.FindNode(selectedNode)) {
+            if (key == 53 && typingIntoSelected) {  // Esc finishes inline typing
+                typingIntoSelected = false;
+                [self updateTitle];
+                return;
+            }
+            if ((key == 36 || key == 76) && typingIntoSelected) {  // Return finishes inline typing
+                typingIntoSelected = false;
+                [self updateTitle];
+                return;
+            }
+            if (key == 51 && typingIntoSelected) {  // Backspace deletes last char while typing
+                if (!n->label.empty()) n->label.pop_back();
+                [self redraw];
+                return;
+            }
+            if (typed.length > 0) {
+                unichar tc = [typed characterAtIndex:0];
+                bool isPrintable = (tc > 0x20 && tc < 0x7F) || (tc == ' ' && typingIntoSelected);
+                if (isPrintable) {
+                    if (!typingIntoSelected) {
+                        n->label.clear();
+                        typingIntoSelected = true;
+                    }
+                    char const* utf8 = typed.UTF8String;
+                    if (utf8) n->label.append(utf8);
+                    [self redraw];
+                    return;
+                }
+            }
+        }
+    }
 
     if (key == 49) { spaceDown = true; return; }             // Space (hold to pan)
     if (key == 51 || key == 117) { [self deleteSelection]; return; }  // Delete / Fwd Delete
