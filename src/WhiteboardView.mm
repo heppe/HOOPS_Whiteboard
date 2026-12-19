@@ -459,7 +459,46 @@ char const* KindName(NodeKind k) {
 
 // ---- Keyboard -----------------------------------------------------------
 
+- (BOOL)spawnBoxInDirectionDX:(float)dx dy:(float)dy {
+    if (selectedNode < 0) return NO;
+    Node const* src = diagram.FindNode(selectedNode);
+    if (!src) return NO;
+    float gap = 1.8f;
+    float nx = src->x + dx * (src->w + gap);
+    float ny = src->y + dy * (src->h + gap);
+    int srcId = src->id;
+    int newId = diagram.AddNode(NodeKind::Service, nx, ny, "_");
+    diagram.AddEdge(srcId, newId);
+    selectedNode = newId;
+    selectedEdge = -1;
+    typingIntoSelected = false;
+    tool = Tool::Select;
+    [self redraw];
+    [self updateTitle];
+    return YES;
+}
+
+- (BOOL)handleCommandArrow:(NSEvent*)e {
+    NSEventModifierFlags cmdOnly = e.modifierFlags &
+        (NSEventModifierFlagCommand | NSEventModifierFlagControl |
+         NSEventModifierFlagOption | NSEventModifierFlagShift);
+    if (cmdOnly != NSEventModifierFlagCommand) return NO;
+    switch (e.keyCode) {
+        case 123: return [self spawnBoxInDirectionDX:-1.0f dy: 0.0f];  // Left
+        case 124: return [self spawnBoxInDirectionDX: 1.0f dy: 0.0f];  // Right
+        case 125: return [self spawnBoxInDirectionDX: 0.0f dy:-1.0f];  // Down
+        case 126: return [self spawnBoxInDirectionDX: 0.0f dy: 1.0f];  // Up
+        default: return NO;
+    }
+}
+
+- (BOOL)performKeyEquivalent:(NSEvent*)e {
+    if ([self handleCommandArrow:e]) return YES;
+    return [super performKeyEquivalent:e];
+}
+
 - (void)keyDown:(NSEvent*)e {
+    if ([self handleCommandArrow:e]) return;
     NSEventModifierFlags mods = e.modifierFlags &
         (NSEventModifierFlagCommand | NSEventModifierFlagControl | NSEventModifierFlagOption);
     if (mods != 0) {
