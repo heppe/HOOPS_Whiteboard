@@ -27,6 +27,8 @@ char const* KindName(NodeKind k) {
         placeKind = NodeKind::Service;
         selectedNode = selectedEdge = -1;
         draggingNode = panning = spaceDown = false;
+        dragOffsetX = dragOffsetY = 0;
+        lastViewPoint = NSZeroPoint;
         connectFrom = -1;
         connectDragging = false;
         cursorX = cursorY = 0;
@@ -74,7 +76,7 @@ char const* KindName(NodeKind k) {
     HPS::SegmentKey root = model.GetSegmentKey();
     diagram.Render(root, selectedNode, selectedEdge, connectFrom, cursorX, cursorY,
                    tool == Tool::Connect && connectFrom >= 0);
-    if (!canvas.Empty()) canvas.GetWindowKey().Update();
+    if (!canvas.Empty()) canvas.Update();
     [self updateTitle];
 }
 
@@ -103,38 +105,66 @@ char const* KindName(NodeKind k) {
 
 // ---- Coordinate helpers -------------------------------------------------
 
-- (HPS::Point)worldPointForEvent:(NSEvent*)e {
-    NSPoint p = [self convertPoint:e.locationInWindow fromView:nil];
-    p.y = self.frame.size.height - p.y;
-    p = [self convertPointToBacking:p];
-    HPS::Point px(static_cast<float>(p.x), static_cast<float>(p.y), 0), win, world;
-    HPS::WindowKey wk = canvas.GetWindowKey();
-    wk.ConvertCoordinate(HPS::Coordinate::Space::Pixel, px, HPS::Coordinate::Space::Window, win);
-    wk.ConvertCoordinate(HPS::Coordinate::Space::Window, win, HPS::Coordinate::Space::World, world);
-    return world;
+- (HPS::KeyPath)modelKeyPath {
+    return HPS::SprocketPath(canvas, canvas.GetAttachedLayout(), hpsView, model).GetKeyPath();
 }
 
-- (float)worldPerPixel {
-    HPS::WindowKey wk = canvas.GetWindowKey();
-    HPS::Point a, b;
-    wk.ConvertCoordinate(HPS::Coordinate::Space::Pixel, HPS::Point(0, 0, 0), HPS::Coordinate::Space::World, a);
-    wk.ConvertCoordinate(HPS::Coordinate::Space::Pixel, HPS::Point(1, 0, 0), HPS::Coordinate::Space::World, b);
-    return std::max(1e-6f, std::fabs(b.x - a.x));
+// Convert Cocoa NSView event point (bottom-left origin, points) into HPS Window space ([-1, 1], +y up).
+- (HPS::Point)windowPointForEvent:(NSEvent*)e {
+    NSPoint p = [self convertPoint:e.locationInWindow fromView:nil];
+    NSSize sz = self.bounds.size;
+    float wx = (sz.width > 0) ? (2.0f * static_cast<float>(p.x / sz.width) - 1.0f) : 0.0f;
+    float wy = (sz.height > 0) ? (2.0f * static_cast<float>(p.y / sz.height) - 1.0f) : 0.0f;
+    return HPS::Point(wx, wy, 0.0f);
+}
+
+- (HPS::Point)worldPointForEvent:(NSEvent*)e {
+    HPS::Point win = [self windowPointForEvent:e];
+    HPS::Point world(0, 0, 0);
+    // Must convert along the full Model->View->Layout->Canvas KeyPath so the View's camera is applied.
+    HPS::KeyPath kp = [self modelKeyPath];
+    if (kp.ConvertCoordinate(HPS::Coordinate::Space::Window, win, HPS::Coordinate::Space::World, world)) {
+        return world;
+    }
+    // Fallback: direct orthographic projection from the View camera.
+    HPS::CameraKit cam;
+    hpsView.GetSegmentKey().ShowCamera(cam);
+    HPS::Point tgt(0, 0, 0);
+    float fw = 22.0f, fh = 22.0f;
+    cam.ShowTarget(tgt);
+    cam.ShowField(fw, fh);
+    NSSize sz = self.bounds.size;
+    float aspect = (sz.height > 0) ? static_cast<float>(sz.width / sz.height) : 1.0f;
+    float halfW = fw * 0.5f, halfH = fh * 0.5f;
+    if (fw / fh < aspect) halfW = halfH * aspect;
+    else halfH = halfW / aspect;
+    return HPS::Point(tgt.x + win.x * halfW, tgt.y + win.y * halfH, 0.0f);
+}
+
+- (void)worldPerPointX:(float*)outX y:(float*)outY {
+    HPS::KeyPath kp = [self modelKeyPath];
+    HPS::Point a, b, c, d;
+    NSSize sz = self.bounds.size;
+    if (sz.width > 0 && sz.height > 0 &&
+        kp.ConvertCoordinate(HPS::Coordinate::Space::Window, HPS::Point(-1, 0, 0), HPS::Coordinate::Space::World, a) &&
+        kp.ConvertCoordinate(HPS::Coordinate::Space::Window, HPS::Point( 1, 0, 0), HPS::Coordinate::Space::World, b) &&
+        kp.ConvertCoordinate(HPS::Coordinate::Space::Window, HPS::Point(0, -1, 0), HPS::Coordinate::Space::World, c) &&
+        kp.ConvertCoordinate(HPS::Coordinate::Space::Window, HPS::Point(0,  1, 0), HPS::Coordinate::Space::World, d)) {
+        *outX = std::max(1e-6f, std::fabs(b.x - a.x) / static_cast<float>(sz.width));
+        *outY = std::max(1e-6f, std::fabs(d.y - c.y) / static_cast<float>(sz.height));
+        return;
+    }
+    *outX = *outY = 0.02f;
 }
 
 // ---- Camera -------------------------------------------------------------
-
-- (NSPoint)backingPointForEvent:(NSEvent*)e {
-    NSPoint p = [self convertPoint:e.locationInWindow fromView:nil];
-    return [self convertPointToBacking:p];
-}
 
 - (void)panByDX:(float)dx dy:(float)dy {
     HPS::CameraKit cam;
     hpsView.GetSegmentKey().ShowCamera(cam);
     cam.Dolly(-dx, -dy, 0);
     hpsView.GetSegmentKey().SetCamera(cam);
-    canvas.GetWindowKey().Update();
+    canvas.Update();
 }
 
 - (void)zoomBy:(float)factor around:(HPS::Point)w {
@@ -155,7 +185,7 @@ char const* KindName(NodeKind k) {
     cam.SetPosition(HPS::Point(pos.x + ox, pos.y + oy, pos.z));
     cam.SetTarget(HPS::Point(tgt.x + ox, tgt.y + oy, tgt.z));
     vs.SetCamera(cam);
-    canvas.GetWindowKey().Update();
+    canvas.Update();
 }
 
 - (void)zoomToFit {
@@ -167,7 +197,7 @@ char const* KindName(NodeKind k) {
         cam.SetPosition(HPS::Point(0, 0, 20));
         cam.SetField(22, 22);
         vs.SetCamera(cam);
-        canvas.GetWindowKey().Update();
+        canvas.Update();
         return;
     }
     float minx = 1e9f, miny = 1e9f, maxx = -1e9f, maxy = -1e9f;
@@ -177,14 +207,14 @@ char const* KindName(NodeKind k) {
     }
     float cx = (minx + maxx) / 2, cy = (miny + maxy) / 2;
     float w = (maxx - minx) + 3.0f, h = (maxy - miny) + 3.0f;
-    NSSize px = [self convertSizeToBacking:self.bounds.size];
-    float aspect = px.height > 0 ? static_cast<float>(px.width / px.height) : 1.0f;
+    NSSize sz = self.bounds.size;
+    float aspect = sz.height > 0 ? static_cast<float>(sz.width / sz.height) : 1.0f;
     if (w / h < aspect) w = h * aspect; else h = w / aspect;
     cam.SetTarget(HPS::Point(cx, cy, 0));
     cam.SetPosition(HPS::Point(cx, cy, 20));
     cam.SetField(w, h);
     vs.SetCamera(cam);
-    canvas.GetWindowKey().Update();
+    canvas.Update();
 }
 
 // ---- Editing actions ----------------------------------------------------
@@ -253,7 +283,11 @@ char const* KindName(NodeKind k) {
     HPS::Point w = [self worldPointForEvent:e];
     cursorX = w.x; cursorY = w.y;
 
-    if (spaceDown) { panning = true; lastPixel = [self backingPointForEvent:e]; return; }
+    if (spaceDown) {
+        panning = true;
+        lastViewPoint = [self convertPoint:e.locationInWindow fromView:nil];
+        return;
+    }
 
     int hit = diagram.HitNode(w.x, w.y);
 
@@ -287,13 +321,21 @@ char const* KindName(NodeKind k) {
     if (hit >= 0) {
         selectedNode = hit;
         selectedEdge = -1;
-        draggingNode = true;
-        lastWorldX = w.x; lastWorldY = w.y;
+        if (Node* n = diagram.FindNode(hit)) {
+            dragOffsetX = n->x - w.x;
+            dragOffsetY = n->y - w.y;
+            draggingNode = true;
+        }
     } else {
-        int edge = diagram.HitEdge(w.x, w.y, 6.0f * [self worldPerPixel]);
+        float wxPerPt = 0.0f, wyPerPt = 0.0f;
+        [self worldPerPointX:&wxPerPt y:&wyPerPt];
+        int edge = diagram.HitEdge(w.x, w.y, 8.0f * std::max(wxPerPt, wyPerPt));
         selectedEdge = edge;
         selectedNode = -1;
-        if (edge < 0) { panning = true; lastPixel = [self backingPointForEvent:e]; }
+        if (edge < 0) {
+            panning = true;
+            lastViewPoint = [self convertPoint:e.locationInWindow fromView:nil];
+        }
     }
     [self redraw];
 }
@@ -302,18 +344,19 @@ char const* KindName(NodeKind k) {
     HPS::Point w = [self worldPointForEvent:e];
     cursorX = w.x; cursorY = w.y;
     if (panning) {
-        NSPoint p = [self backingPointForEvent:e];
-        float k = [self worldPerPixel];
-        [self panByDX:static_cast<float>(p.x - lastPixel.x) * k dy:static_cast<float>(p.y - lastPixel.y) * k];
-        lastPixel = p;
+        NSPoint p = [self convertPoint:e.locationInWindow fromView:nil];
+        float wxPerPt = 0.0f, wyPerPt = 0.0f;
+        [self worldPerPointX:&wxPerPt y:&wyPerPt];
+        [self panByDX:static_cast<float>(p.x - lastViewPoint.x) * wxPerPt
+                   dy:static_cast<float>(p.y - lastViewPoint.y) * wyPerPt];
+        lastViewPoint = p;
         return;
     }
     if (draggingNode) {
         if (Node* n = diagram.FindNode(selectedNode)) {
-            n->x += w.x - lastWorldX;
-            n->y += w.y - lastWorldY;
+            n->x = w.x + dragOffsetX;
+            n->y = w.y + dragOffsetY;
         }
-        lastWorldX = w.x; lastWorldY = w.y;
         [self redraw];
         return;
     }
@@ -345,7 +388,8 @@ char const* KindName(NodeKind k) {
 }
 
 - (void)rightMouseDown:(NSEvent*)e {
-    panning = true; lastPixel = [self backingPointForEvent:e];
+    panning = true;
+    lastViewPoint = [self convertPoint:e.locationInWindow fromView:nil];
 }
 - (void)rightMouseDragged:(NSEvent*)e { if (panning) [self mouseDragged:e]; }
 - (void)rightMouseUp:(NSEvent*)e { panning = false; }

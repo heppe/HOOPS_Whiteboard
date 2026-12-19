@@ -20,12 +20,12 @@ enum class Tool { Select, Place, Connect };
     int selectedNode;
     int selectedEdge;
 
-    // Drag state
+    // Drag & pan state
     bool draggingNode;
     bool panning;
     bool spaceDown;
-    float lastWorldX, lastWorldY;
-    NSPoint lastPixel;
+    float dragOffsetX, dragOffsetY;
+    NSPoint lastViewPoint;
 
     // Connect state
     int connectFrom;       // node where a connection started, or -1
