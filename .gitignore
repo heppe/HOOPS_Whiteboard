@@ -1,0 +1,15 @@
+# Build output
+build/
+build-*/
+cmake-build-*/
+
+# macOS / IDE
+.DS_Store
+.vscode/
+.idea/
+*.xcodeproj/
+xcuserdata/
+
+# Never commit license material
+hoops_license.h
+*.lic

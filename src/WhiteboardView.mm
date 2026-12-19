@@ -1,0 +1,414 @@
+#import "WhiteboardView.h"
+
+#include <algorithm>
+#include <cmath>
+#include <string>
+
+namespace {
+
+char const* KindName(NodeKind k) {
+    switch (k) {
+        case NodeKind::Service: return "Service";
+        case NodeKind::Storage: return "Storage";
+        case NodeKind::Event: return "Event / Queue";
+        case NodeKind::Client: return "Client";
+    }
+    return "";
+}
+
+}  // namespace
+
+@implementation WhiteboardView
+
+- (instancetype)initWithFrame:(NSRect)frame {
+    self = [super initWithFrame:frame];
+    if (self) {
+        tool = Tool::Select;
+        placeKind = NodeKind::Service;
+        selectedNode = selectedEdge = -1;
+        draggingNode = panning = spaceDown = false;
+        connectFrom = -1;
+        connectDragging = false;
+        cursorX = cursorY = 0;
+    }
+    return self;
+}
+
+- (BOOL)isFlipped { return NO; }
+- (BOOL)acceptsFirstResponder { return YES; }
+- (BOOL)acceptsFirstMouse:(NSEvent*)e { return YES; }
+
+- (void)initializeCanvas {
+    // Metal needs a layer-backed view on macOS.
+    self.wantsLayer = YES;
+    self.layerContentsRedrawPolicy = NSViewLayerContentsRedrawDuringViewResize;
+    self.layer.delegate = self;
+
+    HPS::ApplicationWindowOptionsKit opts;
+    opts.SetDriver(HPS::Window::Driver::Metal);
+    opts.SetAntiAliasCapable(true);
+    canvas = HPS::Factory::CreateCanvas(reinterpret_cast<HPS::WindowHandle>(self), "whiteboard", opts);
+
+    hpsView = HPS::Factory::CreateView("whiteboard_view");
+    model = HPS::Factory::CreateModel("diagram");
+    hpsView.AttachModel(model);
+    canvas.AttachViewAsLayout(hpsView);
+
+    HPS::SegmentKey vs = hpsView.GetSegmentKey();
+    vs.GetCameraControl()
+        .SetPosition(HPS::Point(0, 0, 20))
+        .SetTarget(HPS::Point(0, 0, 0))
+        .SetUpVector(HPS::Vector(0, 1, 0))
+        .SetProjection(HPS::Camera::Projection::Orthographic)
+        .SetField(22.0f, 22.0f);
+    canvas.GetWindowKey().GetMaterialMappingControl().SetWindowColor(HPS::RGBColor(0.985f, 0.985f, 0.98f));
+    model.GetSegmentKey().GetVisibilityControl().SetLines(true).SetFaces(true).SetEdges(true);
+
+    diagram.LoadStarterExample();
+    [self redraw];
+    [self zoomToFit];
+    canvas.UpdateWithNotifier(HPS::Window::UpdateType::Complete).Wait();
+}
+
+- (void)redraw {
+    HPS::SegmentKey root = model.GetSegmentKey();
+    diagram.Render(root, selectedNode, selectedEdge, connectFrom, cursorX, cursorY,
+                   tool == Tool::Connect && connectFrom >= 0);
+    if (!canvas.Empty()) canvas.GetWindowKey().Update();
+    [self updateTitle];
+}
+
+- (void)updateTitle {
+    NSString* mode;
+    switch (tool) {
+        case Tool::Place:
+            mode = [NSString stringWithFormat:@"Place %s (click to place, Esc to finish)", KindName(placeKind)];
+            break;
+        case Tool::Connect:
+            mode = connectFrom < 0 ? @"Connect: click or drag from a source node"
+                                   : @"Connect: click the target node";
+            break;
+        default:
+            mode = @"Select (drag nodes, 1-4 place, C connect)";
+            break;
+    }
+    self.window.title = [NSString stringWithFormat:@"HOOPS Whiteboard — %@", mode];
+}
+
+- (void)displayLayer:(CALayer*)layer { [self refresh]; }
+- (void)drawRect:(NSRect)dirty { [self refresh]; }
+- (void)refresh {
+    if (!canvas.Empty()) canvas.UpdateWithNotifier(HPS::Window::UpdateType::Refresh).Wait();
+}
+
+// ---- Coordinate helpers -------------------------------------------------
+
+- (HPS::Point)worldPointForEvent:(NSEvent*)e {
+    NSPoint p = [self convertPoint:e.locationInWindow fromView:nil];
+    p.y = self.frame.size.height - p.y;
+    p = [self convertPointToBacking:p];
+    HPS::Point px(static_cast<float>(p.x), static_cast<float>(p.y), 0), win, world;
+    HPS::WindowKey wk = canvas.GetWindowKey();
+    wk.ConvertCoordinate(HPS::Coordinate::Space::Pixel, px, HPS::Coordinate::Space::Window, win);
+    wk.ConvertCoordinate(HPS::Coordinate::Space::Window, win, HPS::Coordinate::Space::World, world);
+    return world;
+}
+
+- (float)worldPerPixel {
+    HPS::WindowKey wk = canvas.GetWindowKey();
+    HPS::Point a, b;
+    wk.ConvertCoordinate(HPS::Coordinate::Space::Pixel, HPS::Point(0, 0, 0), HPS::Coordinate::Space::World, a);
+    wk.ConvertCoordinate(HPS::Coordinate::Space::Pixel, HPS::Point(1, 0, 0), HPS::Coordinate::Space::World, b);
+    return std::max(1e-6f, std::fabs(b.x - a.x));
+}
+
+// ---- Camera -------------------------------------------------------------
+
+- (NSPoint)backingPointForEvent:(NSEvent*)e {
+    NSPoint p = [self convertPoint:e.locationInWindow fromView:nil];
+    return [self convertPointToBacking:p];
+}
+
+- (void)panByDX:(float)dx dy:(float)dy {
+    HPS::CameraKit cam;
+    hpsView.GetSegmentKey().ShowCamera(cam);
+    cam.Dolly(-dx, -dy, 0);
+    hpsView.GetSegmentKey().SetCamera(cam);
+    canvas.GetWindowKey().Update();
+}
+
+- (void)zoomBy:(float)factor around:(HPS::Point)w {
+    HPS::SegmentKey vs = hpsView.GetSegmentKey();
+    HPS::CameraKit cam;
+    vs.ShowCamera(cam);
+    float fw, fh;
+    cam.ShowField(fw, fh);
+    float newW = fw * factor;
+    if (newW < 2.0f || newW > 400.0f) return;
+    HPS::Point pos, tgt;
+    cam.ShowPosition(pos);
+    cam.ShowTarget(tgt);
+    // Keep the world point under the cursor fixed.
+    float k = 1.0f - factor;
+    float ox = (w.x - tgt.x) * k, oy = (w.y - tgt.y) * k;
+    cam.SetField(fw * factor, fh * factor);
+    cam.SetPosition(HPS::Point(pos.x + ox, pos.y + oy, pos.z));
+    cam.SetTarget(HPS::Point(tgt.x + ox, tgt.y + oy, tgt.z));
+    vs.SetCamera(cam);
+    canvas.GetWindowKey().Update();
+}
+
+- (void)zoomToFit {
+    HPS::SegmentKey vs = hpsView.GetSegmentKey();
+    HPS::CameraKit cam;
+    vs.ShowCamera(cam);
+    if (diagram.Nodes().empty()) {
+        cam.SetTarget(HPS::Point(0, 0, 0));
+        cam.SetPosition(HPS::Point(0, 0, 20));
+        cam.SetField(22, 22);
+        vs.SetCamera(cam);
+        canvas.GetWindowKey().Update();
+        return;
+    }
+    float minx = 1e9f, miny = 1e9f, maxx = -1e9f, maxy = -1e9f;
+    for (auto const& n : diagram.Nodes()) {
+        minx = std::min(minx, n.x - n.w / 2); maxx = std::max(maxx, n.x + n.w / 2);
+        miny = std::min(miny, n.y - n.h / 2); maxy = std::max(maxy, n.y + n.h / 2);
+    }
+    float cx = (minx + maxx) / 2, cy = (miny + maxy) / 2;
+    float w = (maxx - minx) + 3.0f, h = (maxy - miny) + 3.0f;
+    NSSize px = [self convertSizeToBacking:self.bounds.size];
+    float aspect = px.height > 0 ? static_cast<float>(px.width / px.height) : 1.0f;
+    if (w / h < aspect) w = h * aspect; else h = w / aspect;
+    cam.SetTarget(HPS::Point(cx, cy, 0));
+    cam.SetPosition(HPS::Point(cx, cy, 20));
+    cam.SetField(w, h);
+    vs.SetCamera(cam);
+    canvas.GetWindowKey().Update();
+}
+
+// ---- Editing actions ----------------------------------------------------
+
+- (void)clearDiagram {
+    diagram.Clear();
+    selectedNode = selectedEdge = connectFrom = -1;
+    [self redraw];
+}
+
+- (void)loadExample {
+    diagram.LoadStarterExample();
+    selectedNode = selectedEdge = connectFrom = -1;
+    [self redraw];
+    [self zoomToFit];
+}
+
+- (void)deleteSelection {
+    if (selectedNode >= 0) diagram.RemoveNode(selectedNode);
+    else if (selectedEdge >= 0) diagram.RemoveEdge(selectedEdge);
+    selectedNode = selectedEdge = -1;
+    [self redraw];
+}
+
+- (void)renameSelected {
+    Node* n = diagram.FindNode(selectedNode);
+    if (!n) { NSBeep(); return; }
+    NSAlert* alert = [[NSAlert alloc] init];
+    alert.messageText = @"Rename node";
+    [alert addButtonWithTitle:@"OK"];
+    [alert addButtonWithTitle:@"Cancel"];
+    NSTextField* field = [[NSTextField alloc] initWithFrame:NSMakeRect(0, 0, 260, 24)];
+    field.stringValue = [NSString stringWithUTF8String:n->label.c_str()];
+    alert.accessoryView = field;
+    [alert.window setInitialFirstResponder:field];
+    if ([alert runModal] == NSAlertFirstButtonReturn) {
+        std::string s = field.stringValue.UTF8String ? field.stringValue.UTF8String : "";
+        if (!s.empty()) n->label = s;
+    }
+    [self.window makeFirstResponder:self];
+    [self redraw];
+}
+
+- (void)startPlacing:(NodeKind)k {
+    tool = Tool::Place;
+    placeKind = k;
+    connectFrom = -1;
+    [self updateTitle];
+}
+- (void)placeService:(id)s { [self startPlacing:NodeKind::Service]; }
+- (void)placeStorage:(id)s { [self startPlacing:NodeKind::Storage]; }
+- (void)placeEvent:(id)s { [self startPlacing:NodeKind::Event]; }
+- (void)placeClient:(id)s { [self startPlacing:NodeKind::Client]; }
+- (void)connectMode:(id)s { tool = Tool::Connect; connectFrom = -1; [self updateTitle]; }
+- (void)selectMode:(id)s { tool = Tool::Select; connectFrom = -1; [self redraw]; }
+- (void)renameAction:(id)s { [self renameSelected]; }
+- (void)deleteAction:(id)s { [self deleteSelection]; }
+- (void)fitAction:(id)s { [self zoomToFit]; }
+- (void)clearAction:(id)s { [self clearDiagram]; }
+- (void)exampleAction:(id)s { [self loadExample]; }
+
+// ---- Mouse --------------------------------------------------------------
+
+- (void)mouseDown:(NSEvent*)e {
+    [self.window makeFirstResponder:self];
+    HPS::Point w = [self worldPointForEvent:e];
+    cursorX = w.x; cursorY = w.y;
+
+    if (spaceDown) { panning = true; lastPixel = [self backingPointForEvent:e]; return; }
+
+    int hit = diagram.HitNode(w.x, w.y);
+
+    if (tool == Tool::Place) {
+        selectedNode = diagram.AddNode(placeKind, w.x, w.y);
+        selectedEdge = -1;
+        [self redraw];
+        return;
+    }
+
+    if (tool == Tool::Connect) {
+        if (connectFrom < 0) {
+            if (hit >= 0) { connectFrom = hit; connectDragging = true; }
+        } else {
+            if (hit >= 0) diagram.AddEdge(connectFrom, hit);
+            connectFrom = -1;
+            connectDragging = false;
+        }
+        selectedNode = hit;
+        selectedEdge = -1;
+        [self redraw];
+        return;
+    }
+
+    // Select tool
+    if (e.clickCount == 2 && hit >= 0) {
+        selectedNode = hit; selectedEdge = -1;
+        [self renameSelected];
+        return;
+    }
+    if (hit >= 0) {
+        selectedNode = hit;
+        selectedEdge = -1;
+        draggingNode = true;
+        lastWorldX = w.x; lastWorldY = w.y;
+    } else {
+        int edge = diagram.HitEdge(w.x, w.y, 6.0f * [self worldPerPixel]);
+        selectedEdge = edge;
+        selectedNode = -1;
+        if (edge < 0) { panning = true; lastPixel = [self backingPointForEvent:e]; }
+    }
+    [self redraw];
+}
+
+- (void)mouseDragged:(NSEvent*)e {
+    HPS::Point w = [self worldPointForEvent:e];
+    cursorX = w.x; cursorY = w.y;
+    if (panning) {
+        NSPoint p = [self backingPointForEvent:e];
+        float k = [self worldPerPixel];
+        [self panByDX:static_cast<float>(p.x - lastPixel.x) * k dy:static_cast<float>(p.y - lastPixel.y) * k];
+        lastPixel = p;
+        return;
+    }
+    if (draggingNode) {
+        if (Node* n = diagram.FindNode(selectedNode)) {
+            n->x += w.x - lastWorldX;
+            n->y += w.y - lastWorldY;
+        }
+        lastWorldX = w.x; lastWorldY = w.y;
+        [self redraw];
+        return;
+    }
+    if (tool == Tool::Connect && connectFrom >= 0) { [self redraw]; return; }
+}
+
+- (void)mouseUp:(NSEvent*)e {
+    HPS::Point w = [self worldPointForEvent:e];
+    if (tool == Tool::Connect && connectDragging && connectFrom >= 0) {
+        int hit = diagram.HitNode(w.x, w.y);
+        if (hit >= 0 && hit != connectFrom) {
+            diagram.AddEdge(connectFrom, hit);
+            connectFrom = -1;
+        }
+        // Otherwise keep connectFrom set so the user can click the target.
+    }
+    connectDragging = false;
+    draggingNode = false;
+    panning = false;
+    [self redraw];
+}
+
+- (void)mouseMoved:(NSEvent*)e {
+    if (tool == Tool::Connect && connectFrom >= 0) {
+        HPS::Point w = [self worldPointForEvent:e];
+        cursorX = w.x; cursorY = w.y;
+        [self redraw];
+    }
+}
+
+- (void)rightMouseDown:(NSEvent*)e {
+    panning = true; lastPixel = [self backingPointForEvent:e];
+}
+- (void)rightMouseDragged:(NSEvent*)e { if (panning) [self mouseDragged:e]; }
+- (void)rightMouseUp:(NSEvent*)e { panning = false; }
+- (void)otherMouseDown:(NSEvent*)e { [self rightMouseDown:e]; }
+- (void)otherMouseDragged:(NSEvent*)e { if (panning) [self mouseDragged:e]; }
+- (void)otherMouseUp:(NSEvent*)e { panning = false; }
+
+- (void)scrollWheel:(NSEvent*)e {
+    float dy = static_cast<float>(e.scrollingDeltaY);
+    if (e.hasPreciseScrollingDeltas) dy *= 0.1f;
+    if (std::fabs(dy) < 1e-4f) return;
+    float factor = std::pow(0.9f, dy);
+    [self zoomBy:factor around:[self worldPointForEvent:e]];
+}
+
+- (void)magnifyWithEvent:(NSEvent*)e {
+    float factor = 1.0f / (1.0f + static_cast<float>(e.magnification));
+    [self zoomBy:factor around:[self worldPointForEvent:e]];
+}
+
+// ---- Keyboard -----------------------------------------------------------
+
+- (void)keyDown:(NSEvent*)e {
+    NSString* chars = e.charactersIgnoringModifiers;
+    if (chars.length == 0) return;
+    unichar c = [chars characterAtIndex:0];
+    unsigned short key = e.keyCode;
+
+    if (key == 49) { spaceDown = true; return; }             // Space (hold to pan)
+    if (key == 51 || key == 117) { [self deleteSelection]; return; }  // Delete / Fwd Delete
+
+    switch (c) {
+        case '1': [self startPlacing:NodeKind::Service]; break;
+        case '2': [self startPlacing:NodeKind::Storage]; break;
+        case '3': [self startPlacing:NodeKind::Event]; break;
+        case '4': [self startPlacing:NodeKind::Client]; break;
+        case 'c': case 'C': [self connectMode:nil]; break;
+        case 'v': case 'V': [self selectMode:nil]; break;
+        case 'r': case 'R': case '\r': [self renameSelected]; break;
+        case 'f': case 'F': [self zoomToFit]; break;
+        case 'x': case 'X': [self clearDiagram]; break;
+        case 'e': case 'E': [self loadExample]; break;
+        case 27:  // Esc
+            tool = Tool::Select;
+            connectFrom = -1;
+            [self redraw];
+            break;
+        case '+': case '=': [self zoomBy:0.85f around:[self cameraTarget]]; break;
+        case '-': case '_': [self zoomBy:1.18f around:[self cameraTarget]]; break;
+        default: break;
+    }
+}
+
+- (HPS::Point)cameraTarget {
+    HPS::CameraKit cam;
+    hpsView.GetSegmentKey().ShowCamera(cam);
+    HPS::Point t;
+    cam.ShowTarget(t);
+    return t;
+}
+
+- (void)keyUp:(NSEvent*)e {
+    if (e.keyCode == 49) spaceDown = false;
+}
+
+@end
