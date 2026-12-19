@@ -151,14 +151,16 @@ void DrawNode(HPS::SegmentKey parent, Node const& n, bool selected) {
         }
     }
 
-    HPS::TextKit text;
-    text.SetPosition(HPS::Point(n.x + (n.kind == NodeKind::Event ? 0.2f : 0.0f), labelY, 0.02f));
-    text.SetText(n.label.c_str());
-    text.SetAlignment(HPS::Text::Alignment::Center);
-    text.SetSize(15.0f, HPS::Text::SizeUnits::Pixels);
-    HPS::SegmentKey label = seg.Subsegment();
-    label.GetMaterialMappingControl().SetTextColor(HPS::RGBColor(0.12f, 0.12f, 0.15f));
-    label.InsertText(text);
+    if (!n.label.empty()) {
+        HPS::TextKit text;
+        text.SetPosition(HPS::Point(n.x + (n.kind == NodeKind::Event ? 0.2f : 0.0f), labelY, 0.02f));
+        text.SetText(n.label.c_str());
+        text.SetAlignment(HPS::Text::Alignment::Center);
+        text.SetSize(15.0f, HPS::Text::SizeUnits::Pixels);
+        HPS::SegmentKey label = seg.Subsegment();
+        label.GetMaterialMappingControl().SetTextColor(HPS::RGBColor(0.12f, 0.12f, 0.15f));
+        label.InsertText(text);
+    }
 }
 
 }  // namespace
@@ -170,10 +172,7 @@ int Diagram::AddNode(NodeKind kind, float x, float y, std::string const& label) 
     n.x = x;
     n.y = y;
     SizeFor(kind, n.w, n.h);
-    if (label.empty())
-        n.label = std::string(DefaultName(kind)) + " " + std::to_string(++counters_[static_cast<int>(kind)]);
-    else
-        n.label = label;
+    n.label = label;
     nodes_.push_back(n);
     return n.id;
 }
