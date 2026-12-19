@@ -304,6 +304,13 @@ char const* KindName(NodeKind k) {
 - (void)fitAction:(id)s { [self zoomToFit]; }
 - (void)clearAction:(id)s { [self clearDiagram]; }
 - (void)exampleAction:(id)s { [self loadExample]; }
+- (void)newBoxAtCursor:(id)sender {
+    NSPoint p = [self convertPoint:[self.window mouseLocationOutsideOfEventStream] fromView:nil];
+    HPS::Point w = NSPointInRect(p, self.bounds) ? [self worldPointForViewPoint:p] : [self cameraTarget];
+    selectedNode = diagram.AddNode(NodeKind::Service, w.x, w.y);
+    selectedEdge = -1;
+    [self redraw];
+}
 
 // ---- Mouse --------------------------------------------------------------
 

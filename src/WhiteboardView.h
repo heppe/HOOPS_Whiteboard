@@ -38,4 +38,5 @@ enum class Tool { Select, Place, Connect };
 - (void)zoomToFit;
 - (void)clearDiagram;
 - (void)loadExample;
+- (void)newBoxAtCursor:(id)sender;
 @end

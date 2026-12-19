@@ -35,6 +35,7 @@ static void BuildMenus(void) {
     [bar addItem:editItem];
     NSMenu* edit = [[NSMenu alloc] initWithTitle:@"Diagram"];
     editItem.submenu = edit;
+    AddItem(edit, @"New Box at Cursor", @selector(newBoxAtCursor:), @"b", NSEventModifierFlagCommand);
     AddItem(edit, @"Select / Move", @selector(selectMode:), @"", 0);
     [edit addItem:[NSMenuItem separatorItem]];
     AddItem(edit, @"Place Service", @selector(placeService:), @"", 0);
