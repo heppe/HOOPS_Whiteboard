@@ -59,6 +59,8 @@ static void BuildMenus(void) {
 }
 
 @interface AppDelegate : NSObject <NSApplicationDelegate, NSWindowDelegate>
+@property (nonatomic, strong) NSWindow* window;
+@property (nonatomic, strong) WhiteboardView* whiteboardView;
 @end
 
 @implementation AppDelegate
@@ -80,12 +82,26 @@ static void BuildMenus(void) {
     WhiteboardView* view = [[WhiteboardView alloc] initWithFrame:frame];
     view.autoresizingMask = NSViewWidthSizable | NSViewHeightSizable;
     window.contentView = view;
+    self.window = window;
+    self.whiteboardView = view;
     [window center];
     [window makeKeyAndOrderFront:nil];
     [window makeFirstResponder:view];
 
     [view initializeCanvas];
     [NSApp activateIgnoringOtherApps:YES];
+}
+
+- (void)windowWillClose:(NSNotification*)note {
+    [self.whiteboardView shutdownCanvas];
+}
+
+- (void)applicationWillTerminate:(NSNotification*)note {
+    [self.whiteboardView shutdownCanvas];
+    if (gWorld) {
+        if (gWorld) { delete gWorld; gWorld = nullptr; }
+        gWorld = nullptr;
+    }
 }
 
 - (BOOL)applicationShouldTerminateAfterLastWindowClosed:(NSApplication*)app { return YES; }
@@ -102,7 +118,7 @@ int main(int argc, const char* argv[]) {
         NSApp.delegate = delegate;
         [NSApp run];
 
-        delete gWorld;
+        if (gWorld) { delete gWorld; gWorld = nullptr; }
     }
     return 0;
 }

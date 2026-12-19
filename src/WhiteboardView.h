@@ -33,6 +33,7 @@ enum class Tool { Select, Place, Connect };
     float cursorX, cursorY;
 }
 - (void)initializeCanvas;
+- (void)shutdownCanvas;
 - (void)redraw;
 - (void)zoomToFit;
 - (void)clearDiagram;

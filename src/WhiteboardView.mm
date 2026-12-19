@@ -72,11 +72,33 @@ char const* KindName(NodeKind k) {
     canvas.UpdateWithNotifier(HPS::Window::UpdateType::Complete).Wait();
 }
 
+- (void)shutdownCanvas {
+    if (self.layer.delegate == self) self.layer.delegate = nil;
+    if (!canvas.Empty()) {
+        canvas.Delete();
+        canvas = HPS::Canvas();
+    }
+    if (!hpsView.Empty()) {
+        hpsView.Delete();
+        hpsView = HPS::View();
+    }
+    if (!model.Empty()) {
+        model.Delete();
+        model = HPS::Model();
+    }
+}
+
+- (void)dealloc {
+    if (self.layer.delegate == self) self.layer.delegate = nil;
+    [super dealloc];
+}
+
 - (void)redraw {
+    if (canvas.Empty() || model.Empty()) return;
     HPS::SegmentKey root = model.GetSegmentKey();
     diagram.Render(root, selectedNode, selectedEdge, connectFrom, cursorX, cursorY,
                    tool == Tool::Connect && connectFrom >= 0);
-    if (!canvas.Empty()) canvas.Update();
+    canvas.Update();
     [self updateTitle];
 }
 
