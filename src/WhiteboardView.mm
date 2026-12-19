@@ -132,16 +132,15 @@ char const* KindName(NodeKind k) {
 }
 
 // Convert Cocoa NSView event point (bottom-left origin, points) into HPS Window space ([-1, 1], +y up).
-- (HPS::Point)windowPointForEvent:(NSEvent*)e {
-    NSPoint p = [self convertPoint:e.locationInWindow fromView:nil];
+- (HPS::Point)windowPointForViewPoint:(NSPoint)p {
     NSSize sz = self.bounds.size;
     float wx = (sz.width > 0) ? (2.0f * static_cast<float>(p.x / sz.width) - 1.0f) : 0.0f;
     float wy = (sz.height > 0) ? (2.0f * static_cast<float>(p.y / sz.height) - 1.0f) : 0.0f;
     return HPS::Point(wx, wy, 0.0f);
 }
 
-- (HPS::Point)worldPointForEvent:(NSEvent*)e {
-    HPS::Point win = [self windowPointForEvent:e];
+- (HPS::Point)worldPointForViewPoint:(NSPoint)p {
+    HPS::Point win = [self windowPointForViewPoint:p];
     HPS::Point world(0, 0, 0);
     // Must convert along the full Model->View->Layout->Canvas KeyPath so the View's camera is applied.
     HPS::KeyPath kp = [self modelKeyPath];
@@ -161,6 +160,10 @@ char const* KindName(NodeKind k) {
     if (fw / fh < aspect) halfW = halfH * aspect;
     else halfH = halfW / aspect;
     return HPS::Point(tgt.x + win.x * halfW, tgt.y + win.y * halfH, 0.0f);
+}
+
+- (HPS::Point)worldPointForEvent:(NSEvent*)e {
+    return [self worldPointForViewPoint:[self convertPoint:e.locationInWindow fromView:nil]];
 }
 
 - (void)worldPerPointX:(float*)outX y:(float*)outY {
@@ -184,7 +187,11 @@ char const* KindName(NodeKind k) {
 - (void)panByDX:(float)dx dy:(float)dy {
     HPS::CameraKit cam;
     hpsView.GetSegmentKey().ShowCamera(cam);
-    cam.Dolly(-dx, -dy, 0);
+    HPS::Point pos, tgt;
+    cam.ShowPosition(pos);
+    cam.ShowTarget(tgt);
+    cam.SetPosition(HPS::Point(pos.x - dx, pos.y - dy, pos.z));
+    cam.SetTarget(HPS::Point(tgt.x - dx, tgt.y - dy, tgt.z));
     hpsView.GetSegmentKey().SetCamera(cam);
     canvas.Update();
 }
@@ -367,10 +374,9 @@ char const* KindName(NodeKind k) {
     cursorX = w.x; cursorY = w.y;
     if (panning) {
         NSPoint p = [self convertPoint:e.locationInWindow fromView:nil];
-        float wxPerPt = 0.0f, wyPerPt = 0.0f;
-        [self worldPerPointX:&wxPerPt y:&wyPerPt];
-        [self panByDX:static_cast<float>(p.x - lastViewPoint.x) * wxPerPt
-                   dy:static_cast<float>(p.y - lastViewPoint.y) * wyPerPt];
+        HPS::Point wPrev = [self worldPointForViewPoint:lastViewPoint];
+        HPS::Point wNow = [self worldPointForViewPoint:p];
+        [self panByDX:(wNow.x - wPrev.x) dy:(wNow.y - wPrev.y)];
         lastViewPoint = p;
         return;
     }
