@@ -17,7 +17,7 @@ struct Style {
 
 Style StyleFor(NodeKind k) {
     switch (k) {
-        case NodeKind::Service: return {{0.86f, 0.92f, 0.99f}, {0.20f, 0.42f, 0.75f}};
+        case NodeKind::Service: return {{0.80f, 0.90f, 0.99f}, {0.20f, 0.44f, 0.78f}};
         case NodeKind::Storage: return {{0.86f, 0.96f, 0.90f}, {0.18f, 0.55f, 0.35f}};
         case NodeKind::Event:   return {{1.00f, 0.94f, 0.82f}, {0.85f, 0.52f, 0.12f}};
         case NodeKind::Client:  return {{0.93f, 0.93f, 0.95f}, {0.40f, 0.40f, 0.46f}};
@@ -113,7 +113,7 @@ void DrawNode(HPS::SegmentKey parent, Node const& n, bool selected) {
 
     switch (n.kind) {
         case NodeKind::Service:
-            DrawPolygon(seg, RoundedRect(n.x, n.y, n.w, n.h, 0.25f, zFill));
+            DrawPolygon(seg, RoundedRect(n.x, n.y, n.w, n.h, 0.30f, zFill));
             break;
         case NodeKind::Client:
             DrawPolygon(seg, RoundedRect(n.x, n.y, n.w, n.h, 0.04f, zFill));

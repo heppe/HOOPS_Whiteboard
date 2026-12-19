@@ -63,7 +63,10 @@ char const* KindName(NodeKind k) {
         .SetUpVector(HPS::Vector(0, 1, 0))
         .SetProjection(HPS::Camera::Projection::Orthographic)
         .SetField(22.0f, 22.0f);
-    canvas.GetWindowKey().GetMaterialMappingControl().SetWindowColor(HPS::RGBColor(0.985f, 0.985f, 0.98f));
+    canvas.GetWindowKey().GetSubwindowControl().SetBackground(HPS::Subwindow::Background::GradientTopToBottom);
+    canvas.GetWindowKey().GetMaterialMappingControl()
+        .SetWindowColor(HPS::RGBAColor(0.985f, 0.985f, 0.98f, 1.0f))
+        .SetWindowContrastColor(HPS::RGBAColor(0.68f, 0.69f, 0.72f, 1.0f));
     model.GetSegmentKey().GetVisibilityControl().SetLines(true).SetFaces(true).SetEdges(true);
 
     diagram.LoadStarterExample();
