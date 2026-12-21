@@ -78,9 +78,9 @@ void FitNodeSize(Node& n) {
     }
     if (curW > maxLineW) maxLineW = curW;
 
-    float padX = (n.kind == NodeKind::Event) ? 1.05f : 0.75f;
-    float lineH = 1.10f;
-    float padY = (n.kind == NodeKind::Storage) ? 1.25f : 0.8f;
+    float padX = (n.kind == NodeKind::Event) ? 0.90f : 0.55f;
+    float lineH = 0.70f;
+    float padY = (n.kind == NodeKind::Storage) ? 1.15f : 0.65f;
 
     n.w = std::max(minW, maxLineW + padX);
     n.h = std::max(minH, lines * lineH + padY);
