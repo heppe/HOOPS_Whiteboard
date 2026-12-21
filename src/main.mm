@@ -38,7 +38,6 @@ static void BuildMenus(void) {
     AddItem(edit, @"New Box", @selector(newBoxAtCursor:), @"b", NSEventModifierFlagCommand);
     AddItem(edit, @"New Cylinder", @selector(convertSelectedToCylinder:), @"c", NSEventModifierFlagCommand);
     AddItem(edit, @"New Pill", @selector(convertSelectedToPill:), @"p", NSEventModifierFlagCommand);
-    AddItem(edit, @"Select / Move", @selector(selectMode:), @"", 0);
     [edit addItem:[NSMenuItem separatorItem]];
     AddItem(edit, @"Place Box", @selector(placeService:), @"", 0);
     AddItem(edit, @"Place Cylinder", @selector(placeStorage:), @"", 0);
