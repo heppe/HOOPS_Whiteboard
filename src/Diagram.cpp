@@ -219,7 +219,7 @@ void DrawNode(HPS::SegmentKey parent, Node const& n, bool selected, bool showCur
             HPS::Point(cx0,      cy0,      cz),
         };
         HPS::SegmentKey cur = seg.Subsegment();
-        cur.GetMaterialMappingControl().SetLineColor(HPS::RGBColor(0.20f, 0.36f, 0.62f));
+        cur.GetMaterialMappingControl().SetLineColor(HPS::RGBColor(0.08f, 0.45f, 0.16f));
         cur.GetLineAttributeControl().SetWeight(1.5f);
         cur.InsertLine(5, box);
     }
