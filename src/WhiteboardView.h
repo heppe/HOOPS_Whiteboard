@@ -41,4 +41,5 @@ enum class Tool { Select, Place, Connect };
 - (void)loadExample;
 - (void)newBoxAtCursor:(id)sender;
 - (void)convertSelectedToCylinder:(id)sender;
+- (void)convertSelectedToPill:(id)sender;
 @end
