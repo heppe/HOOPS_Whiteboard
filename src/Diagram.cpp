@@ -211,16 +211,19 @@ void Diagram::ResolveOverlaps(int anchorId, float dirX, float dirY) {
         perpY = 1.0f;
     }
 
-    // Break exact center ties deterministically along the perpendicular axis.
+    // Fan out exact center ties cleanly along the perpendicular axis.
     for (size_t i = 0; i < nodes_.size(); ++i) {
         for (size_t j = i + 1; j < nodes_.size(); ++j) {
-            float dx = nodes_[j].x - nodes_[i].x;
-            float dy = nodes_[j].y - nodes_[i].y;
-            if (std::fabs(dx) < 1e-3f && std::fabs(dy) < 1e-3f) {
-                nodes_[i].x -= perpX * 0.05f;
-                nodes_[i].y -= perpY * 0.05f;
-                nodes_[j].x += perpX * 0.05f;
-                nodes_[j].y += perpY * 0.05f;
+            Node& a = nodes_[i];
+            Node& b = nodes_[j];
+            if (std::fabs(b.x - a.x) < 1e-3f && std::fabs(b.y - a.y) < 1e-3f) {
+                float halfSep = (std::fabs(perpX) > 0.5f)
+                    ? 0.5f * (0.5f * (a.w + b.w) + pad)
+                    : 0.5f * (0.5f * (a.h + b.h) + pad);
+                a.x -= perpX * halfSep;
+                a.y -= perpY * halfSep;
+                b.x += perpX * halfSep;
+                b.y += perpY * halfSep;
             }
         }
     }
