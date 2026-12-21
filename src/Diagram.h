@@ -46,7 +46,7 @@ class Diagram {
     // Rebuilds all geometry under 'root' (which is flushed first).
     void Render(HPS::SegmentKey& root, int selectedNode, int selectedEdge,
                 int pendingFrom, float cursorX, float cursorY, bool showPending,
-                bool typingCursor = false) const;
+                bool typingCursor = false, float cursorLabelW = 0.0f, float cursorGlyphW = 0.0f) const;
 
   private:
     std::vector<Node> nodes_;

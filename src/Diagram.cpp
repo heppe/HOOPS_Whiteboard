@@ -141,7 +141,7 @@ void DrawArrow(HPS::SegmentKey seg, float tipX, float tipY, float dirX, float di
     seg.InsertPolygon(3, tri);
 }
 
-void DrawNode(HPS::SegmentKey parent, Node const& n, bool selected, bool showCursor) {
+void DrawNode(HPS::SegmentKey parent, Node const& n, bool selected, bool showCursor, float cursorLabelW, float cursorGlyphW) {
     HPS::SegmentKey seg = parent.Subsegment();
     Style st = StyleFor(n.kind);
     HPS::RGBColor border = selected ? HPS::RGBColor(0.90f, 0.15f, 0.15f) : st.border;
@@ -194,32 +194,37 @@ void DrawNode(HPS::SegmentKey parent, Node const& n, bool selected, bool showCur
     }
 
     float textCenterX = n.x + (n.kind == NodeKind::Event ? 0.2f : 0.0f);
-    if (!n.label.empty() || showCursor) {
-        std::string display = n.label;
-        size_t cursorOffset = 0;
-        if (showCursor) {
-            for (unsigned char ch : n.label) {
-                if ((ch & 0xC0) != 0x80) ++cursorOffset;
-            }
-            display += "\xE2\x96\xA1";  // U+25A1 white square outline cursor (native in SF Pro)
-        }
+    if (!n.label.empty()) {
+        float lx = showCursor ? (textCenterX - 0.5f * cursorGlyphW) : textCenterX;
         HPS::TextKit text;
-        text.SetPosition(HPS::Point(textCenterX, labelY, 0.02f));
-        text.SetText(display.c_str());
+        text.SetPosition(HPS::Point(lx, labelY, 0.02f));
+        text.SetText(n.label.c_str());
         text.SetAlignment(HPS::Text::Alignment::Center);
         text.SetFont("System Font");
         text.SetSize(30.0f, HPS::Text::SizeUnits::Pixels);
-        if (showCursor) {
-            HPS::CharacterAttributeKit curAttr;
-            curAttr.SetColor(HPS::RGBColor(0.08f, 0.45f, 0.16f))
-                .SetSize(45.0f, HPS::Text::SizeUnits::Pixels)
-                .SetWidthScale(0.67f)
-                .SetVerticalOffset(-6.0f, HPS::Text::SizeUnits::Pixels);
-            text.SetCharacterAttributes(curAttr, cursorOffset, 1);
-        }
         HPS::SegmentKey label = seg.Subsegment();
         label.GetMaterialMappingControl().SetTextColor(HPS::RGBColor(0.12f, 0.12f, 0.15f));
         label.InsertText(text);
+    }
+    if (showCursor) {
+        HPS::TextKit cur;
+        cur.SetText("\xE2\x96\xA1");  // U+25A1 white square outline cursor (native in SF Pro)
+        cur.SetFont("System Font");
+        cur.SetSize(45.0f, HPS::Text::SizeUnits::Pixels);
+        HPS::CharacterAttributeKit curAttr;
+        curAttr.SetWidthScale(0.67f);
+        cur.SetCharacterAttributes(curAttr, 0, 1);
+        if (n.label.empty()) {
+            cur.SetPosition(HPS::Point(textCenterX, labelY, 0.02f));
+            cur.SetAlignment(HPS::Text::Alignment::Center);
+        } else {
+            float cx = textCenterX - 0.5f * cursorGlyphW + 0.5f * cursorLabelW;
+            cur.SetPosition(HPS::Point(cx, labelY, 0.02f));
+            cur.SetAlignment(HPS::Text::Alignment::CenterLeft);
+        }
+        HPS::SegmentKey curSeg = seg.Subsegment();
+        curSeg.GetMaterialMappingControl().SetTextColor(HPS::RGBColor(0.08f, 0.45f, 0.16f));
+        curSeg.InsertText(cur);
     }
 }
 
@@ -412,7 +417,8 @@ int Diagram::HitEdge(float x, float y, float tolerance) const {
 }
 
 void Diagram::Render(HPS::SegmentKey& root, int selectedNode, int selectedEdge, int pendingFrom,
-                     float cursorX, float cursorY, bool showPending, bool typingCursor) const {
+                     float cursorX, float cursorY, bool showPending, bool typingCursor,
+                     float cursorLabelW, float cursorGlyphW) const {
     root.Flush();
 
     // Subtle grid.
@@ -457,5 +463,5 @@ void Diagram::Render(HPS::SegmentKey& root, int selectedNode, int selectedEdge, 
     }
 
     HPS::SegmentKey nodes = root.Subsegment("nodes");
-    for (auto const& n : nodes_) DrawNode(nodes, n, n.id == selectedNode, typingCursor && n.id == selectedNode);
+    for (auto const& n : nodes_) DrawNode(nodes, n, n.id == selectedNode, typingCursor && n.id == selectedNode, cursorLabelW, cursorGlyphW);
 }

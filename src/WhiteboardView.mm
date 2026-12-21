@@ -122,11 +122,47 @@ char const* KindName(NodeKind k) {
     }
 }
 
+- (void)measureText:(std::string const&)text sizePx:(float)sizePx outW:(float&)outW outH:(float&)outH {
+    outW = 0.0f;
+    outH = 0.0f;
+    if (text.empty() || canvas.Empty() || model.Empty()) return;
+    model.GetSegmentKey().GetTextAttributeControl()
+        .SetFont("System Font")
+        .SetSize(sizePx, HPS::Text::SizeUnits::Pixels);
+    HPS::KeyPath path = HPS::SprocketPath(canvas, canvas.GetAttachedLayout(), hpsView, model).GetKeyPath();
+    HPS::Point bl = [self worldPointForViewPoint:NSMakePoint(0, 0)];
+    HPS::Point tr = [self worldPointForViewPoint:NSMakePoint(self.bounds.size.width, self.bounds.size.height)];
+    float viewW = std::fabs(tr.x - bl.x);
+    float viewH = std::fabs(tr.y - bl.y);
+    float xf = 0.0f, yf = 0.0f;
+    if (text.back() == ' ') {
+        std::string padded = text + "|";
+        float px = 0.0f, py = 0.0f, bx = 0.0f, by = 0.0f;
+        if (path.ComputeTextExtent(padded.c_str(), px, py) && path.ComputeTextExtent("|", bx, by)) {
+            outW = std::max(0.0f, px - bx) * viewW;
+            outH = py * viewH;
+        }
+    } else if (path.ComputeTextExtent(text.c_str(), xf, yf)) {
+        outW = xf * viewW;
+        outH = yf * viewH;
+    }
+}
+
 - (void)redraw {
     if (canvas.Empty() || model.Empty()) return;
+    float cursorLabelW = 0.0f, cursorGlyphW = 0.0f;
+    if (typingIntoSelected && selectedNode >= 0) {
+        if (Node const* n = diagram.FindNode(selectedNode)) {
+            float dummyH = 0.0f;
+            if (!n->label.empty()) [self measureText:n->label sizePx:30.0f outW:cursorLabelW outH:dummyH];
+            [self measureText:"\xE2\x96\xA1" sizePx:45.0f outW:cursorGlyphW outH:dummyH];
+            cursorGlyphW *= 0.67f;
+        }
+    }
     HPS::SegmentKey root = model.GetSegmentKey();
     diagram.Render(root, selectedNode, selectedEdge, connectFrom, cursorX, cursorY,
-                   tool == Tool::Connect && connectFrom >= 0, typingIntoSelected);
+                   tool == Tool::Connect && connectFrom >= 0, typingIntoSelected,
+                   cursorLabelW, cursorGlyphW);
     canvas.Update();
     [self updateTitle];
 }
