@@ -41,7 +41,7 @@ static void BuildMenus(void) {
     [edit addItem:[NSMenuItem separatorItem]];
     AddItem(edit, @"Place Box", @selector(placeService:), @"", 0);
     AddItem(edit, @"Place Cylinder", @selector(placeStorage:), @"", 0);
-    AddItem(edit, @"Place Event / Queue", @selector(placeEvent:), @"", 0);
+    AddItem(edit, @"Place Pill", @selector(placeEvent:), @"", 0);
     AddItem(edit, @"Place Client", @selector(placeClient:), @"", 0);
     AddItem(edit, @"Connect Nodes", @selector(connectMode:), @"", 0);
     [edit addItem:[NSMenuItem separatorItem]];

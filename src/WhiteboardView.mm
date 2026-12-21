@@ -10,7 +10,7 @@ char const* KindName(NodeKind k) {
     switch (k) {
         case NodeKind::Service: return "Box";
         case NodeKind::Storage: return "Cylinder";
-        case NodeKind::Event: return "Event / Queue";
+        case NodeKind::Event: return "Pill";
         case NodeKind::Client: return "Client";
     }
     return "";
