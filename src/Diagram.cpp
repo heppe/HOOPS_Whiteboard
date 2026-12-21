@@ -45,13 +45,13 @@ void SizeFor(NodeKind k, float& w, float& h) {
 }
 
 float EstimateCharWidth(unsigned char ch) {
-    if (ch == ' ') return 0.36f;
+    if (ch == ' ') return 0.20f;
     if (ch == 'i' || ch == 'l' || ch == 'I' || ch == '1' ||
         ch == '.' || ch == ',' || ch == ':' || ch == ';' ||
-        ch == '!' || ch == '|' || ch == '\'') return 0.32f;
-    if (ch == 'W' || ch == 'M' || ch == '@' || ch == '%' || ch == 'w' || ch == 'm') return 0.70f;
-    if (ch >= 'A' && ch <= 'Z') return 0.60f;
-    return 0.54f;
+        ch == '!' || ch == '|' || ch == '\'') return 0.17f;
+    if (ch == 'W' || ch == 'M' || ch == '@' || ch == '%' || ch == 'w' || ch == 'm') return 0.40f;
+    if (ch >= 'A' && ch <= 'Z') return 0.34f;
+    return 0.30f;
 }
 
 void FitNodeSize(Node& n) {
@@ -72,7 +72,7 @@ void FitNodeSize(Node& n) {
     }
     if (curW > maxLineW) maxLineW = curW;
 
-    float padX = (n.kind == NodeKind::Event) ? 1.2f : 0.9f;
+    float padX = (n.kind == NodeKind::Event) ? 0.85f : 0.55f;
     float lineH = 1.10f;
     float padY = (n.kind == NodeKind::Storage) ? 1.25f : 0.8f;
 
