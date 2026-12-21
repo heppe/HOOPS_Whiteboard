@@ -214,7 +214,7 @@ void DrawNode(HPS::SegmentKey parent, Node const& n, bool selected, bool showCur
             curAttr.SetColor(HPS::RGBColor(0.08f, 0.45f, 0.16f))
                 .SetSize(45.0f, HPS::Text::SizeUnits::Pixels)
                 .SetWidthScale(0.67f)
-                .SetVerticalOffset(-3.0f, HPS::Text::SizeUnits::Pixels);
+                .SetVerticalOffset(-6.0f, HPS::Text::SizeUnits::Pixels);
             text.SetCharacterAttributes(curAttr, cursorOffset, 1);
         }
         HPS::SegmentKey label = seg.Subsegment();
