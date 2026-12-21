@@ -135,7 +135,7 @@ void DrawArrow(HPS::SegmentKey seg, float tipX, float tipY, float dirX, float di
     seg.InsertPolygon(3, tri);
 }
 
-void DrawNode(HPS::SegmentKey parent, Node const& n, bool selected) {
+void DrawNode(HPS::SegmentKey parent, Node const& n, bool selected, bool showCursor) {
     HPS::SegmentKey seg = parent.Subsegment();
     Style st = StyleFor(n.kind);
     HPS::RGBColor border = selected ? HPS::RGBColor(0.90f, 0.15f, 0.15f) : st.border;
@@ -187,9 +187,10 @@ void DrawNode(HPS::SegmentKey parent, Node const& n, bool selected) {
         }
     }
 
+    float textCenterX = n.x + (n.kind == NodeKind::Event ? 0.2f : 0.0f);
     if (!n.label.empty()) {
         HPS::TextKit text;
-        text.SetPosition(HPS::Point(n.x + (n.kind == NodeKind::Event ? 0.2f : 0.0f), labelY, 0.02f));
+        text.SetPosition(HPS::Point(textCenterX, labelY, 0.02f));
         text.SetText(n.label.c_str());
         text.SetAlignment(HPS::Text::Alignment::Center);
         text.SetFont("System Font");
@@ -197,6 +198,30 @@ void DrawNode(HPS::SegmentKey parent, Node const& n, bool selected) {
         HPS::SegmentKey label = seg.Subsegment();
         label.GetMaterialMappingControl().SetTextColor(HPS::RGBColor(0.12f, 0.12f, 0.15f));
         label.InsertText(text);
+    }
+
+    if (showCursor) {
+        float textW = 0.0f;
+        for (unsigned char ch : n.label) {
+            if (ch == '\n') textW = 0.0f;
+            else textW += EstimateCharWidth(ch);
+        }
+        float cw = 0.26f;
+        float ch = 0.50f;
+        float cx0 = n.label.empty() ? (textCenterX - 0.5f * cw) : (textCenterX + 0.5f * textW + 0.05f);
+        float cy0 = labelY - 0.5f * ch;
+        float cz = 0.025f;
+        HPS::Point box[5] = {
+            HPS::Point(cx0,      cy0,      cz),
+            HPS::Point(cx0 + cw, cy0,      cz),
+            HPS::Point(cx0 + cw, cy0 + ch, cz),
+            HPS::Point(cx0,      cy0 + ch, cz),
+            HPS::Point(cx0,      cy0,      cz),
+        };
+        HPS::SegmentKey cur = seg.Subsegment();
+        cur.GetMaterialMappingControl().SetLineColor(HPS::RGBColor(0.20f, 0.36f, 0.62f));
+        cur.GetLineAttributeControl().SetWeight(1.5f);
+        cur.InsertLine(5, box);
     }
 }
 
@@ -378,7 +403,7 @@ int Diagram::HitEdge(float x, float y, float tolerance) const {
 }
 
 void Diagram::Render(HPS::SegmentKey& root, int selectedNode, int selectedEdge, int pendingFrom,
-                     float cursorX, float cursorY, bool showPending) const {
+                     float cursorX, float cursorY, bool showPending, bool typingCursor) const {
     root.Flush();
 
     // Subtle grid.
@@ -423,5 +448,5 @@ void Diagram::Render(HPS::SegmentKey& root, int selectedNode, int selectedEdge, 
     }
 
     HPS::SegmentKey nodes = root.Subsegment("nodes");
-    for (auto const& n : nodes_) DrawNode(nodes, n, n.id == selectedNode);
+    for (auto const& n : nodes_) DrawNode(nodes, n, n.id == selectedNode, typingCursor && n.id == selectedNode);
 }

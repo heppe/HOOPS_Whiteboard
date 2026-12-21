@@ -100,7 +100,7 @@ char const* KindName(NodeKind k) {
     if (canvas.Empty() || model.Empty()) return;
     HPS::SegmentKey root = model.GetSegmentKey();
     diagram.Render(root, selectedNode, selectedEdge, connectFrom, cursorX, cursorY,
-                   tool == Tool::Connect && connectFrom >= 0);
+                   tool == Tool::Connect && connectFrom >= 0, typingIntoSelected);
     canvas.Update();
     [self updateTitle];
 }
@@ -547,7 +547,7 @@ char const* KindName(NodeKind k) {
             }
             if ((key == 36 || key == 76) && typingIntoSelected) {  // Return finishes inline typing
                 typingIntoSelected = false;
-                [self updateTitle];
+                [self redraw];
                 return;
             }
             if (key == 51 && typingIntoSelected) {  // Backspace deletes last char while typing
