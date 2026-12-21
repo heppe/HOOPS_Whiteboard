@@ -526,9 +526,11 @@ char const* KindName(NodeKind k) {
 
     if (selectedNode >= 0) {
         if (Node* n = diagram.FindNode(selectedNode)) {
-            if (key == 53 && typingIntoSelected) {  // Esc finishes inline typing
+            if (key == 53) {  // Esc unselects
+                selectedNode = selectedEdge = connectFrom = -1;
                 typingIntoSelected = false;
-                [self updateTitle];
+                tool = Tool::Select;
+                [self redraw];
                 return;
             }
             if ((key == 36 || key == 76) && typingIntoSelected) {  // Return finishes inline typing
@@ -573,8 +575,9 @@ char const* KindName(NodeKind k) {
         case 'x': case 'X': [self clearDiagram]; break;
         case 'e': case 'E': [self loadExample]; break;
         case 27:  // Esc
+            selectedNode = selectedEdge = connectFrom = -1;
+            typingIntoSelected = false;
             tool = Tool::Select;
-            connectFrom = -1;
             [self redraw];
             break;
         case '+': case '=': [self zoomBy:0.85f around:[self cameraTarget]]; break;
