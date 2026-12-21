@@ -423,6 +423,7 @@ char const* KindName(NodeKind k) {
         selectedNode = diagram.AddNode(placeKind, w.x, w.y);
         typingIntoSelected = false;
         selectedEdge = -1;
+        tool = Tool::Select;
         [self redraw];
         return;
     }
