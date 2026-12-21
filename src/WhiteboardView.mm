@@ -116,7 +116,7 @@ char const* KindName(NodeKind k) {
                                    : @"Connect: click the target node";
             break;
         default:
-            mode = @"Select (\u2318B box, \u2318C cylinder, \u2318\u2190\u2191\u2193\u2192 branch, C connect)";
+            mode = @"\u2318B box, \u2318C cylinder, \u2318\u2190\u2191\u2193\u2192 branch, C connect";
             break;
     }
     self.window.title = [NSString stringWithFormat:@"HOOPS Whiteboard — %@", mode];
