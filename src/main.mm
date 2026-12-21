@@ -28,6 +28,8 @@ static void BuildMenus(void) {
     NSMenuItem* appItem = [[NSMenuItem alloc] init];
     [bar addItem:appItem];
     NSMenu* appMenu = [[NSMenu alloc] init];
+    AddItem(appMenu, @"Clear Diagram", @selector(clearAction:), @"", 0);
+    [appMenu addItem:[NSMenuItem separatorItem]];
     [appMenu addItemWithTitle:@"Quit HOOPS Whiteboard" action:@selector(terminate:) keyEquivalent:@"q"];
     appItem.submenu = appMenu;
 
@@ -50,7 +52,6 @@ static void BuildMenus(void) {
     [edit addItem:[NSMenuItem separatorItem]];
     AddItem(edit, @"Zoom to Fit", @selector(fitAction:), @"", 0);
     AddItem(edit, @"Load Example Diagram", @selector(exampleAction:), @"", 0);
-    AddItem(edit, @"Clear Diagram", @selector(clearAction:), @"", 0);
 }
 
 @interface AppDelegate : NSObject <NSApplicationDelegate, NSWindowDelegate>
