@@ -188,40 +188,29 @@ void DrawNode(HPS::SegmentKey parent, Node const& n, bool selected, bool showCur
     }
 
     float textCenterX = n.x + (n.kind == NodeKind::Event ? 0.2f : 0.0f);
-    if (!n.label.empty()) {
+    if (!n.label.empty() || showCursor) {
+        std::string display = n.label;
+        size_t cursorOffset = 0;
+        if (showCursor) {
+            for (unsigned char ch : n.label) {
+                if ((ch & 0xC0) != 0x80) ++cursorOffset;
+            }
+            display += "\xE2\x96\xA1";  // U+25A1 white square outline cursor (native in SF Pro)
+        }
         HPS::TextKit text;
         text.SetPosition(HPS::Point(textCenterX, labelY, 0.02f));
-        text.SetText(n.label.c_str());
+        text.SetText(display.c_str());
         text.SetAlignment(HPS::Text::Alignment::Center);
         text.SetFont("System Font");
         text.SetSize(30.0f, HPS::Text::SizeUnits::Pixels);
+        if (showCursor) {
+            HPS::CharacterAttributeKit curAttr;
+            curAttr.SetColor(HPS::RGBColor(0.08f, 0.45f, 0.16f));
+            text.SetCharacterAttributes(curAttr, cursorOffset, 1);
+        }
         HPS::SegmentKey label = seg.Subsegment();
         label.GetMaterialMappingControl().SetTextColor(HPS::RGBColor(0.12f, 0.12f, 0.15f));
         label.InsertText(text);
-    }
-
-    if (showCursor) {
-        float textW = 0.0f;
-        for (unsigned char ch : n.label) {
-            if (ch == '\n') textW = 0.0f;
-            else textW += EstimateCharWidth(ch);
-        }
-        float cw = 0.26f;
-        float ch = 0.50f;
-        float cx0 = n.label.empty() ? (textCenterX - 0.5f * cw) : (textCenterX + 0.5f * textW + 0.05f);
-        float cy0 = labelY - 0.5f * ch;
-        float cz = 0.025f;
-        HPS::Point box[5] = {
-            HPS::Point(cx0,      cy0,      cz),
-            HPS::Point(cx0 + cw, cy0,      cz),
-            HPS::Point(cx0 + cw, cy0 + ch, cz),
-            HPS::Point(cx0,      cy0 + ch, cz),
-            HPS::Point(cx0,      cy0,      cz),
-        };
-        HPS::SegmentKey cur = seg.Subsegment();
-        cur.GetMaterialMappingControl().SetLineColor(HPS::RGBColor(0.08f, 0.45f, 0.16f));
-        cur.GetLineAttributeControl().SetWeight(1.5f);
-        cur.InsertLine(5, box);
     }
 }
 
