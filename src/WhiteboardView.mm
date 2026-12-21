@@ -312,9 +312,7 @@ char const* KindName(NodeKind k) {
 - (void)exampleAction:(id)s { [self loadExample]; }
 - (void)newBoxAtCursor:(id)sender {
     if (selectedNode >= 0) {
-        Node const* n = diagram.FindNode(selectedNode);
-        if (n && n->kind == NodeKind::Storage) {
-            diagram.SetNodeKind(selectedNode, NodeKind::Service);
+        if (diagram.SetNodeKind(selectedNode, NodeKind::Service)) {
             [self redraw];
         }
         return;
