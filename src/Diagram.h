@@ -27,6 +27,7 @@ class Diagram {
     void RemoveNode(int id);
     bool SetNodeKind(int id, NodeKind kind);
     void FitNodeToLabel(int id);
+    void FitNodeToTextExtent(int id, float textWorldW, float textWorldH);
     void ResolveOverlaps(int anchorId, float dirX, float dirY);
     void RemoveEdge(int id);
     void Clear();

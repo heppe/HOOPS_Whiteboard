@@ -96,6 +96,32 @@ char const* KindName(NodeKind k) {
     [super dealloc];
 }
 
+- (void)fitNodeToExactText:(int)nodeId includeCursor:(BOOL)includeCursor {
+    if (nodeId < 0 || canvas.Empty() || model.Empty()) return;
+    Node const* n = diagram.FindNode(nodeId);
+    if (!n) return;
+    std::string text = n->label;
+    if (includeCursor) text += "\xE2\x96\xA1";
+    if (text.empty()) {
+        diagram.FitNodeToTextExtent(nodeId, 0.0f, 0.0f);
+        return;
+    }
+    model.GetSegmentKey().GetTextAttributeControl()
+        .SetFont("System Font")
+        .SetSize(30.0f, HPS::Text::SizeUnits::Pixels);
+    HPS::KeyPath path = HPS::SprocketPath(canvas, canvas.GetAttachedLayout(), hpsView, model).GetKeyPath();
+    float xf = 0.0f, yf = 0.0f;
+    if (path.ComputeTextExtent(text.c_str(), xf, yf)) {
+        HPS::Point bl = [self worldPointForViewPoint:NSMakePoint(0, 0)];
+        HPS::Point tr = [self worldPointForViewPoint:NSMakePoint(self.bounds.size.width, self.bounds.size.height)];
+        float worldW = xf * std::fabs(tr.x - bl.x);
+        float worldH = yf * std::fabs(tr.y - bl.y);
+        diagram.FitNodeToTextExtent(nodeId, worldW, worldH);
+    } else {
+        diagram.FitNodeToLabel(nodeId);
+    }
+}
+
 - (void)redraw {
     if (canvas.Empty() || model.Empty()) return;
     HPS::SegmentKey root = model.GetSegmentKey();
@@ -287,7 +313,7 @@ char const* KindName(NodeKind k) {
     [alert.window setInitialFirstResponder:field];
     if ([alert runModal] == NSAlertFirstButtonReturn) {
         std::string s = field.stringValue.UTF8String ? field.stringValue.UTF8String : "";
-        if (!s.empty()) { n->label = s; diagram.FitNodeToLabel(selectedNode); }
+        if (!s.empty()) { n->label = s; [self fitNodeToExactText:selectedNode includeCursor:NO]; }
     }
     [self.window makeFirstResponder:self];
     [self redraw];
@@ -313,6 +339,7 @@ char const* KindName(NodeKind k) {
 - (void)newBoxAtCursor:(id)sender {
     if (selectedNode >= 0) {
         if (diagram.SetNodeKind(selectedNode, NodeKind::Service)) {
+            [self fitNodeToExactText:selectedNode includeCursor:typingIntoSelected];
             [self redraw];
         }
         return;
@@ -328,6 +355,7 @@ char const* KindName(NodeKind k) {
 - (void)convertSelectedToCylinder:(id)sender {
     if (selectedNode >= 0) {
         if (diagram.SetNodeKind(selectedNode, NodeKind::Storage)) {
+            [self fitNodeToExactText:selectedNode includeCursor:typingIntoSelected];
             [self redraw];
         }
         return;
@@ -539,6 +567,7 @@ char const* KindName(NodeKind k) {
     if (selectedNode >= 0) {
         if (Node* n = diagram.FindNode(selectedNode)) {
             if (key == 53) {  // Esc unselects
+                if (typingIntoSelected) [self fitNodeToExactText:selectedNode includeCursor:NO];
                 selectedNode = selectedEdge = connectFrom = -1;
                 typingIntoSelected = false;
                 tool = Tool::Select;
@@ -547,12 +576,13 @@ char const* KindName(NodeKind k) {
             }
             if ((key == 36 || key == 76) && typingIntoSelected) {  // Return finishes inline typing
                 typingIntoSelected = false;
+                [self fitNodeToExactText:selectedNode includeCursor:NO];
                 [self redraw];
                 return;
             }
             if (key == 51 && typingIntoSelected) {  // Backspace deletes last char while typing
                 if (!n->label.empty()) n->label.pop_back();
-                diagram.FitNodeToLabel(selectedNode);
+                [self fitNodeToExactText:selectedNode includeCursor:YES];
                 [self redraw];
                 return;
             }
@@ -566,7 +596,7 @@ char const* KindName(NodeKind k) {
                     }
                     char const* utf8 = typed.UTF8String;
                     if (utf8) n->label.append(utf8);
-                    diagram.FitNodeToLabel(selectedNode);
+                    [self fitNodeToExactText:selectedNode includeCursor:YES];
                     [self redraw];
                     return;
                 }

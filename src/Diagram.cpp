@@ -262,6 +262,17 @@ void Diagram::FitNodeToLabel(int id) {
     if (Node* n = FindNode(id)) FitNodeSize(*n);
 }
 
+void Diagram::FitNodeToTextExtent(int id, float textWorldW, float textWorldH) {
+    Node* n = FindNode(id);
+    if (!n) return;
+    float minW = 0.0f, minH = 0.0f;
+    SizeFor(n->kind, minW, minH);
+    float padX = (n->kind == NodeKind::Event) ? 0.90f : 0.55f;
+    float padY = (n->kind == NodeKind::Storage) ? 1.15f : 0.65f;
+    n->w = std::max(minW, textWorldW + padX);
+    n->h = std::max(minH, textWorldH + padY);
+}
+
 void Diagram::ResolveOverlaps(int anchorId, float dirX, float dirY) {
     constexpr float pad = 0.7f;
     // Perpendicular unit vector for clean fan-out when spawning onto an occupied slot.
