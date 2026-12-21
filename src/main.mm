@@ -51,13 +51,6 @@ static void BuildMenus(void) {
     AddItem(edit, @"Zoom to Fit", @selector(fitAction:), @"", 0);
     AddItem(edit, @"Load Example Diagram", @selector(exampleAction:), @"", 0);
     AddItem(edit, @"Clear Diagram", @selector(clearAction:), @"", 0);
-
-    NSMenuItem* winItem = [[NSMenuItem alloc] init];
-    [bar addItem:winItem];
-    NSMenu* win = [[NSMenu alloc] initWithTitle:@"Window"];
-    winItem.submenu = win;
-    [win addItemWithTitle:@"Minimize" action:@selector(performMiniaturize:) keyEquivalent:@"m"];
-    [NSApp setWindowsMenu:win];
 }
 
 @interface AppDelegate : NSObject <NSApplicationDelegate, NSWindowDelegate>
