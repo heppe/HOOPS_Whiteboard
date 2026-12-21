@@ -52,6 +52,13 @@ static void BuildMenus(void) {
     AddItem(edit, @"Delete Selected", @selector(deleteAction:), @"\b", 0);
     [edit addItem:[NSMenuItem separatorItem]];
     AddItem(edit, @"Zoom to Fit", @selector(fitAction:), @"", 0);
+
+    NSMenuItem* helpItem = [[NSMenuItem alloc] init];
+    [bar addItem:helpItem];
+    NSMenu* help = [[NSMenu alloc] initWithTitle:@"Help"];
+    helpItem.submenu = help;
+    AddItem(help, @"Keyboard Shortcuts…", @selector(showShortcuts:), @"?", NSEventModifierFlagCommand);
+    [NSApp setHelpMenu:help];
 }
 
 @interface AppDelegate : NSObject <NSApplicationDelegate, NSWindowDelegate>
@@ -60,6 +67,27 @@ static void BuildMenus(void) {
 @end
 
 @implementation AppDelegate
+
+- (void)showShortcuts:(id)sender {
+    NSAlert* alert = [[NSAlert alloc] init];
+    alert.messageText = @"HOOPS Whiteboard Shortcuts";
+    alert.informativeText =
+        @"⌘B  —  New Box / Convert to Box\n"
+        @"⌘C  —  New Cylinder / Convert to Cylinder\n"
+        @"⌘P  —  New Pill / Convert to Pill\n"
+        @"⌘←↑↓→  —  Branch connected node\n"
+        @"C  —  Connect two nodes\n"
+        @"1 / 2 / 3 / 4  —  Place Box / Cylinder / Pill / Client\n"
+        @"Type directly  —  Rename selected node\n"
+        @"Return  —  Finish typing\n"
+        @"Esc  —  Unselect / cancel mode\n"
+        @"Space + Drag  —  Pan canvas\n"
+        @"Scroll / + / -  —  Zoom\n"
+        @"F  —  Zoom to Fit\n"
+        @"Delete  —  Delete selected node or edge";
+    [alert addButtonWithTitle:@"OK"];
+    [alert runModal];
+}
 - (void)applicationDidFinishLaunching:(NSNotification*)note {
     BuildMenus();
 
