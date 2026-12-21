@@ -38,10 +38,6 @@ static void BuildMenus(void) {
     [bar addItem:editItem];
     NSMenu* edit = [[NSMenu alloc] initWithTitle:@"Diagram"];
     editItem.submenu = edit;
-    AddItem(edit, @"New Box", @selector(newBoxAtCursor:), @"b", NSEventModifierFlagCommand);
-    AddItem(edit, @"New Cylinder", @selector(convertSelectedToCylinder:), @"c", NSEventModifierFlagCommand);
-    AddItem(edit, @"New Pill", @selector(convertSelectedToPill:), @"p", NSEventModifierFlagCommand);
-    [edit addItem:[NSMenuItem separatorItem]];
     AddItem(edit, @"Place Box", @selector(placeService:), @"", 0);
     AddItem(edit, @"Place Cylinder", @selector(placeStorage:), @"", 0);
     AddItem(edit, @"Place Pill", @selector(placeEvent:), @"", 0);
@@ -57,6 +53,10 @@ static void BuildMenus(void) {
     [bar addItem:helpItem];
     NSMenu* help = [[NSMenu alloc] initWithTitle:@"Help"];
     helpItem.submenu = help;
+    AddItem(help, @"New Box", @selector(newBoxAtCursor:), @"b", NSEventModifierFlagCommand);
+    AddItem(help, @"New Cylinder", @selector(convertSelectedToCylinder:), @"c", NSEventModifierFlagCommand);
+    AddItem(help, @"New Pill", @selector(convertSelectedToPill:), @"p", NSEventModifierFlagCommand);
+    [help addItem:[NSMenuItem separatorItem]];
     AddItem(help, @"Keyboard Shortcuts…", @selector(showShortcuts:), @"?", NSEventModifierFlagCommand);
     [NSApp setHelpMenu:help];
 }
