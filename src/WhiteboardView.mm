@@ -326,10 +326,18 @@ char const* KindName(NodeKind k) {
 }
 
 - (void)convertSelectedToCylinder:(id)sender {
-    if (selectedNode < 0) return;
-    if (diagram.SetNodeKind(selectedNode, NodeKind::Storage)) {
-        [self redraw];
+    if (selectedNode >= 0) {
+        if (diagram.SetNodeKind(selectedNode, NodeKind::Storage)) {
+            [self redraw];
+        }
+        return;
     }
+    NSPoint p = [self convertPoint:[self.window mouseLocationOutsideOfEventStream] fromView:nil];
+    HPS::Point w = NSPointInRect(p, self.bounds) ? [self worldPointForViewPoint:p] : [self cameraTarget];
+    selectedNode = diagram.AddNode(NodeKind::Storage, w.x, w.y, "_");
+    typingIntoSelected = false;
+    selectedEdge = -1;
+    [self redraw];
 }
 
 // ---- Mouse --------------------------------------------------------------
