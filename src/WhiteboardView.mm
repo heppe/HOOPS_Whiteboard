@@ -480,6 +480,7 @@ char const* KindName(NodeKind k) {
     int srcId = src->id;
     int newId = diagram.AddNode(NodeKind::Service, nx, ny, "_");
     diagram.AddEdge(srcId, newId);
+    diagram.ResolveOverlaps(srcId, dx, dy);
     selectedNode = newId;
     selectedEdge = -1;
     typingIntoSelected = false;

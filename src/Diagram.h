@@ -26,6 +26,7 @@ class Diagram {
     bool AddEdge(int from, int to);
     void RemoveNode(int id);
     bool SetNodeKind(int id, NodeKind kind);
+    void ResolveOverlaps(int anchorId, float dirX, float dirY);
     void RemoveEdge(int id);
     void Clear();
     void LoadStarterExample();

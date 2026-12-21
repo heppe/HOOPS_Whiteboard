@@ -201,6 +201,73 @@ bool Diagram::SetNodeKind(int id, NodeKind kind) {
     return true;
 }
 
+void Diagram::ResolveOverlaps(int anchorId, float dirX, float dirY) {
+    constexpr float pad = 0.7f;
+    // Perpendicular unit vector for clean fan-out when spawning onto an occupied slot.
+    float perpX = -dirY;
+    float perpY = dirX;
+    if (std::fabs(perpX) < 1e-4f && std::fabs(perpY) < 1e-4f) {
+        perpX = 0.0f;
+        perpY = 1.0f;
+    }
+
+    // Break exact center ties deterministically along the perpendicular axis.
+    for (size_t i = 0; i < nodes_.size(); ++i) {
+        for (size_t j = i + 1; j < nodes_.size(); ++j) {
+            float dx = nodes_[j].x - nodes_[i].x;
+            float dy = nodes_[j].y - nodes_[i].y;
+            if (std::fabs(dx) < 1e-3f && std::fabs(dy) < 1e-3f) {
+                nodes_[i].x -= perpX * 0.05f;
+                nodes_[i].y -= perpY * 0.05f;
+                nodes_[j].x += perpX * 0.05f;
+                nodes_[j].y += perpY * 0.05f;
+            }
+        }
+    }
+
+    for (int iter = 0; iter < 64; ++iter) {
+        bool moved = false;
+        for (size_t i = 0; i < nodes_.size(); ++i) {
+            for (size_t j = i + 1; j < nodes_.size(); ++j) {
+                Node& a = nodes_[i];
+                Node& b = nodes_[j];
+                float dx = b.x - a.x;
+                float dy = b.y - a.y;
+                float minX = 0.5f * (a.w + b.w) + pad;
+                float minY = 0.5f * (a.h + b.h) + pad;
+                float ox = minX - std::fabs(dx);
+                float oy = minY - std::fabs(dy);
+                if (ox <= 1e-4f || oy <= 1e-4f) continue;
+
+                float pushX = 0.0f;
+                float pushY = 0.0f;
+                if (ox < oy) {
+                    pushX = (dx >= 0.0f ? 1.0f : -1.0f) * ox;
+                } else {
+                    pushY = (dy >= 0.0f ? 1.0f : -1.0f) * oy;
+                }
+
+                bool aAnchored = (a.id == anchorId);
+                bool bAnchored = (b.id == anchorId);
+                if (aAnchored && !bAnchored) {
+                    b.x += pushX;
+                    b.y += pushY;
+                } else if (bAnchored && !aAnchored) {
+                    a.x -= pushX;
+                    a.y -= pushY;
+                } else {
+                    a.x -= 0.5f * pushX;
+                    a.y -= 0.5f * pushY;
+                    b.x += 0.5f * pushX;
+                    b.y += 0.5f * pushY;
+                }
+                moved = true;
+            }
+        }
+        if (!moved) break;
+    }
+}
+
 void Diagram::RemoveEdge(int id) {
     edges_.erase(std::remove_if(edges_.begin(), edges_.end(), [&](Edge const& e) { return e.id == id; }),
                  edges_.end());
