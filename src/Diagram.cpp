@@ -365,13 +365,13 @@ void Diagram::Clear() {
 
 void Diagram::LoadStarterExample() {
     Clear();
-    int client = AddNode(NodeKind::Client, -8.0f, 0.0f, "Web Client");
-    int gateway = AddNode(NodeKind::Service, -3.5f, 0.0f, "API Gateway");
-    int auth = AddNode(NodeKind::Service, 1.0f, 2.6f, "Auth Service");
-    int app = AddNode(NodeKind::Service, 1.0f, -1.2f, "App Service");
-    int queue = AddNode(NodeKind::Event, 5.5f, -1.2f, "Event Queue");
-    int db = AddNode(NodeKind::Storage, 5.5f, 2.6f, "User DB");
-    int worker = AddNode(NodeKind::Service, 9.5f, -1.2f, "Worker");
+    int client = AddNode(NodeKind::Client, 0.0f, 6.0f, "Web Client");
+    int gateway = AddNode(NodeKind::Service, 0.0f, 3.0f, "API Gateway");
+    int auth = AddNode(NodeKind::Service, -3.4f, 0.0f, "Auth Service");
+    int app = AddNode(NodeKind::Service, 3.4f, 0.0f, "App Service");
+    int db = AddNode(NodeKind::Storage, -3.4f, -3.2f, "User DB");
+    int queue = AddNode(NodeKind::Event, 3.4f, -3.2f, "Event Queue");
+    int worker = AddNode(NodeKind::Service, 3.4f, -6.2f, "Worker");
     AddEdge(client, gateway);
     AddEdge(gateway, auth);
     AddEdge(gateway, app);
