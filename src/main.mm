@@ -112,7 +112,10 @@ static void BuildMenus(void) {
 int main(int argc, const char* argv[]) {
     @autoreleasepool {
         gWorld = new HPS::World(HoopsLicense());
-        gWorld->SetFontDirectory(HOOPS_FONT_DIR);
+        HPS::UTF8Array fontDirs;
+        fontDirs.push_back("/System/Library/Fonts");
+        fontDirs.push_back(HOOPS_FONT_DIR);
+        gWorld->SetFontDirectories(fontDirs);
 
         [NSApplication sharedApplication];
         [NSApp setActivationPolicy:NSApplicationActivationPolicyRegular];

@@ -192,6 +192,7 @@ void DrawNode(HPS::SegmentKey parent, Node const& n, bool selected) {
         text.SetPosition(HPS::Point(n.x + (n.kind == NodeKind::Event ? 0.2f : 0.0f), labelY, 0.02f));
         text.SetText(n.label.c_str());
         text.SetAlignment(HPS::Text::Alignment::Center);
+        text.SetFont("System Font");
         text.SetSize(15.0f, HPS::Text::SizeUnits::Pixels);
         HPS::SegmentKey label = seg.Subsegment();
         label.GetMaterialMappingControl().SetTextColor(HPS::RGBColor(0.12f, 0.12f, 0.15f));
