@@ -311,6 +311,14 @@ char const* KindName(NodeKind k) {
 - (void)clearAction:(id)s { [self clearDiagram]; }
 - (void)exampleAction:(id)s { [self loadExample]; }
 - (void)newBoxAtCursor:(id)sender {
+    if (selectedNode >= 0) {
+        Node const* n = diagram.FindNode(selectedNode);
+        if (n && n->kind == NodeKind::Storage) {
+            diagram.SetNodeKind(selectedNode, NodeKind::Service);
+            [self redraw];
+        }
+        return;
+    }
     NSPoint p = [self convertPoint:[self.window mouseLocationOutsideOfEventStream] fromView:nil];
     HPS::Point w = NSPointInRect(p, self.bounds) ? [self worldPointForViewPoint:p] : [self cameraTarget];
     selectedNode = diagram.AddNode(NodeKind::Service, w.x, w.y, "_");
