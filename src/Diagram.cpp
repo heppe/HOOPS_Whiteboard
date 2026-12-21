@@ -45,13 +45,19 @@ void SizeFor(NodeKind k, float& w, float& h) {
 }
 
 float EstimateCharWidth(unsigned char ch) {
-    if (ch == ' ') return 0.20f;
-    if (ch == 'i' || ch == 'l' || ch == 'I' || ch == '1' ||
-        ch == '.' || ch == ',' || ch == ':' || ch == ';' ||
-        ch == '!' || ch == '|' || ch == '\'') return 0.17f;
-    if (ch == 'W' || ch == 'M' || ch == '@' || ch == '%' || ch == 'w' || ch == 'm') return 0.40f;
-    if (ch >= 'A' && ch <= 'Z') return 0.34f;
-    return 0.30f;
+    // Proportional advance widths measured directly from SF Pro (SFNS.ttf) for ASCII 32..126.
+    static constexpr float kSfProAdvance[95] = {
+        0.139f, 0.181f, 0.273f, 0.409f, 0.409f, 0.547f, 0.453f, 0.172f, 0.218f, 0.218f, 0.271f, 0.409f,
+        0.146f, 0.290f, 0.146f, 0.189f, 0.411f, 0.300f, 0.383f, 0.401f, 0.409f, 0.396f, 0.418f, 0.370f,
+        0.406f, 0.418f, 0.146f, 0.146f, 0.409f, 0.409f, 0.409f, 0.331f, 0.592f, 0.430f, 0.409f, 0.465f,
+        0.460f, 0.374f, 0.357f, 0.479f, 0.474f, 0.152f, 0.335f, 0.407f, 0.355f, 0.563f, 0.474f, 0.495f,
+        0.391f, 0.495f, 0.406f, 0.402f, 0.394f, 0.472f, 0.427f, 0.626f, 0.430f, 0.415f, 0.418f, 0.218f,
+        0.189f, 0.218f, 0.409f, 0.357f, 0.339f, 0.340f, 0.375f, 0.339f, 0.375f, 0.347f, 0.206f, 0.372f,
+        0.365f, 0.140f, 0.139f, 0.329f, 0.138f, 0.544f, 0.357f, 0.359f, 0.372f, 0.372f, 0.209f, 0.315f,
+        0.204f, 0.357f, 0.327f, 0.484f, 0.317f, 0.329f, 0.317f, 0.218f, 0.146f, 0.218f, 0.409f,
+    };
+    if (ch >= 32 && ch <= 126) return kSfProAdvance[ch - 32];
+    return 0.36f;
 }
 
 void FitNodeSize(Node& n) {
@@ -72,7 +78,7 @@ void FitNodeSize(Node& n) {
     }
     if (curW > maxLineW) maxLineW = curW;
 
-    float padX = (n.kind == NodeKind::Event) ? 0.85f : 0.55f;
+    float padX = (n.kind == NodeKind::Event) ? 1.05f : 0.75f;
     float lineH = 1.10f;
     float padY = (n.kind == NodeKind::Storage) ? 1.25f : 0.8f;
 
