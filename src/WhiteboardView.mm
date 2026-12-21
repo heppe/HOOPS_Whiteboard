@@ -178,7 +178,7 @@ char const* KindName(NodeKind k) {
                                    : @"Connect: click the target node";
             break;
         default:
-            mode = @"\u2318B box, \u2318C cylinder, \u2318\u2190\u2191\u2193\u2192 branch, C connect";
+            mode = @"\u2318B box, \u2318C cylinder, \u2318P pill, \u2318\u2190\u2191\u2193\u2192 branch, C connect";
             break;
     }
     self.window.title = [NSString stringWithFormat:@"HOOPS Whiteboard — %@", mode];
@@ -399,6 +399,22 @@ char const* KindName(NodeKind k) {
     NSPoint p = [self convertPoint:[self.window mouseLocationOutsideOfEventStream] fromView:nil];
     HPS::Point w = NSPointInRect(p, self.bounds) ? [self worldPointForViewPoint:p] : [self cameraTarget];
     selectedNode = diagram.AddNode(NodeKind::Storage, w.x, w.y, "_");
+    typingIntoSelected = false;
+    selectedEdge = -1;
+    [self redraw];
+}
+
+- (void)convertSelectedToPill:(id)sender {
+    if (selectedNode >= 0) {
+        if (diagram.SetNodeKind(selectedNode, NodeKind::Event)) {
+            [self fitNodeToExactText:selectedNode includeCursor:typingIntoSelected];
+            [self redraw];
+        }
+        return;
+    }
+    NSPoint p = [self convertPoint:[self.window mouseLocationOutsideOfEventStream] fromView:nil];
+    HPS::Point w = NSPointInRect(p, self.bounds) ? [self worldPointForViewPoint:p] : [self cameraTarget];
+    selectedNode = diagram.AddNode(NodeKind::Event, w.x, w.y, "_");
     typingIntoSelected = false;
     selectedEdge = -1;
     [self redraw];
