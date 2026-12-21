@@ -45,13 +45,13 @@ void SizeFor(NodeKind k, float& w, float& h) {
 }
 
 float EstimateCharWidth(unsigned char ch) {
-    if (ch == ' ') return 0.18f;
+    if (ch == ' ') return 0.36f;
     if (ch == 'i' || ch == 'l' || ch == 'I' || ch == '1' ||
         ch == '.' || ch == ',' || ch == ':' || ch == ';' ||
-        ch == '!' || ch == '|' || ch == '\'') return 0.16f;
-    if (ch == 'W' || ch == 'M' || ch == '@' || ch == '%' || ch == 'w' || ch == 'm') return 0.35f;
-    if (ch >= 'A' && ch <= 'Z') return 0.30f;
-    return 0.27f;
+        ch == '!' || ch == '|' || ch == '\'') return 0.32f;
+    if (ch == 'W' || ch == 'M' || ch == '@' || ch == '%' || ch == 'w' || ch == 'm') return 0.70f;
+    if (ch >= 'A' && ch <= 'Z') return 0.60f;
+    return 0.54f;
 }
 
 void FitNodeSize(Node& n) {
@@ -73,7 +73,7 @@ void FitNodeSize(Node& n) {
     if (curW > maxLineW) maxLineW = curW;
 
     float padX = (n.kind == NodeKind::Event) ? 1.2f : 0.9f;
-    float lineH = 0.55f;
+    float lineH = 1.10f;
     float padY = (n.kind == NodeKind::Storage) ? 1.25f : 0.8f;
 
     n.w = std::max(minW, maxLineW + padX);
@@ -193,7 +193,7 @@ void DrawNode(HPS::SegmentKey parent, Node const& n, bool selected) {
         text.SetText(n.label.c_str());
         text.SetAlignment(HPS::Text::Alignment::Center);
         text.SetFont("System Font");
-        text.SetSize(15.0f, HPS::Text::SizeUnits::Pixels);
+        text.SetSize(30.0f, HPS::Text::SizeUnits::Pixels);
         HPS::SegmentKey label = seg.Subsegment();
         label.GetMaterialMappingControl().SetTextColor(HPS::RGBColor(0.12f, 0.12f, 0.15f));
         label.InsertText(text);
