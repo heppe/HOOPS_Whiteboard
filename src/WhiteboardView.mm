@@ -287,7 +287,7 @@ char const* KindName(NodeKind k) {
     [alert.window setInitialFirstResponder:field];
     if ([alert runModal] == NSAlertFirstButtonReturn) {
         std::string s = field.stringValue.UTF8String ? field.stringValue.UTF8String : "";
-        if (!s.empty()) n->label = s;
+        if (!s.empty()) { n->label = s; diagram.FitNodeToLabel(selectedNode); }
     }
     [self.window makeFirstResponder:self];
     [self redraw];
@@ -540,6 +540,7 @@ char const* KindName(NodeKind k) {
             }
             if (key == 51 && typingIntoSelected) {  // Backspace deletes last char while typing
                 if (!n->label.empty()) n->label.pop_back();
+                diagram.FitNodeToLabel(selectedNode);
                 [self redraw];
                 return;
             }
@@ -553,6 +554,7 @@ char const* KindName(NodeKind k) {
                     }
                     char const* utf8 = typed.UTF8String;
                     if (utf8) n->label.append(utf8);
+                    diagram.FitNodeToLabel(selectedNode);
                     [self redraw];
                     return;
                 }
