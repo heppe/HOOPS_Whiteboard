@@ -667,7 +667,6 @@ char const* KindName(NodeKind k) {
         case '4': [self startPlacing:NodeKind::Client]; break;
         case 'c': case 'C': [self connectMode:nil]; break;
         case 'v': case 'V': [self selectMode:nil]; break;
-        case 'r': case 'R': case '\r': [self renameSelected]; break;
         case 'f': case 'F': [self zoomToFit]; break;
         case 'x': case 'X': [self clearDiagram]; break;
         case 'e': case 'E': [self loadExample]; break;

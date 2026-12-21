@@ -34,7 +34,7 @@ Tech Soft 3D HOOPS Visualize (HPS) 2026.9.0 using the **Metal** driver on macOS.
 | Place a single node | `1`–`4`, then click the canvas (returns to Select automatically) |
 | Connect two nodes | `C`, then drag or click source to target (returns to Select automatically) |
 | Inline rename selected node | start typing (`Backspace` edits, `Return` finishes, `Esc` unselects) |
-| Rename via dialog | double-click node, select and press `Return`, or **Diagram ▸ Rename Selected…** |
+| Rename via dialog | double-click node |
 | Select / move a node | click / drag it |
 | Delete selected node or connector | `Delete` / `Backspace` |
 | Unselect / cancel active mode | `Esc` |
