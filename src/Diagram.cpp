@@ -44,6 +44,42 @@ void SizeFor(NodeKind k, float& w, float& h) {
     }
 }
 
+float EstimateCharWidth(unsigned char ch) {
+    if (ch == ' ') return 0.18f;
+    if (ch == 'i' || ch == 'l' || ch == 'I' || ch == '1' ||
+        ch == '.' || ch == ',' || ch == ':' || ch == ';' ||
+        ch == '!' || ch == '|' || ch == '\'') return 0.16f;
+    if (ch == 'W' || ch == 'M' || ch == '@' || ch == '%' || ch == 'w' || ch == 'm') return 0.35f;
+    if (ch >= 'A' && ch <= 'Z') return 0.30f;
+    return 0.27f;
+}
+
+void FitNodeSize(Node& n) {
+    float minW = 0.0f, minH = 0.0f;
+    SizeFor(n.kind, minW, minH);
+
+    float maxLineW = 0.0f;
+    float curW = 0.0f;
+    int lines = 1;
+    for (unsigned char ch : n.label) {
+        if (ch == '\n') {
+            if (curW > maxLineW) maxLineW = curW;
+            curW = 0.0f;
+            ++lines;
+        } else {
+            curW += EstimateCharWidth(ch);
+        }
+    }
+    if (curW > maxLineW) maxLineW = curW;
+
+    float padX = (n.kind == NodeKind::Event) ? 1.2f : 0.9f;
+    float lineH = 0.55f;
+    float padY = (n.kind == NodeKind::Storage) ? 1.25f : 0.8f;
+
+    n.w = std::max(minW, maxLineW + padX);
+    n.h = std::max(minH, lines * lineH + padY);
+}
+
 using Points = std::vector<HPS::Point>;
 
 void Arc(Points& pts, float cx, float cy, float r, float a0, float a1, float z, int steps = 8) {
@@ -171,8 +207,8 @@ int Diagram::AddNode(NodeKind kind, float x, float y, std::string const& label) 
     n.kind = kind;
     n.x = x;
     n.y = y;
-    SizeFor(kind, n.w, n.h);
     n.label = label;
+    FitNodeSize(n);
     nodes_.push_back(n);
     return n.id;
 }
@@ -197,8 +233,12 @@ bool Diagram::SetNodeKind(int id, NodeKind kind) {
     Node* n = FindNode(id);
     if (!n) return false;
     n->kind = kind;
-    SizeFor(kind, n->w, n->h);
+    FitNodeSize(*n);
     return true;
+}
+
+void Diagram::FitNodeToLabel(int id) {
+    if (Node* n = FindNode(id)) FitNodeSize(*n);
 }
 
 void Diagram::ResolveOverlaps(int anchorId, float dirX, float dirY) {
