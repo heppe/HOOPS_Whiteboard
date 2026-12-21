@@ -319,6 +319,13 @@ char const* KindName(NodeKind k) {
     [self redraw];
 }
 
+- (void)convertSelectedToCylinder:(id)sender {
+    if (selectedNode < 0) return;
+    if (diagram.SetNodeKind(selectedNode, NodeKind::Storage)) {
+        [self redraw];
+    }
+}
+
 // ---- Mouse --------------------------------------------------------------
 
 - (void)mouseDown:(NSEvent*)e {

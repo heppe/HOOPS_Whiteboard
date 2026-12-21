@@ -36,6 +36,7 @@ static void BuildMenus(void) {
     NSMenu* edit = [[NSMenu alloc] initWithTitle:@"Diagram"];
     editItem.submenu = edit;
     AddItem(edit, @"New Box at Cursor", @selector(newBoxAtCursor:), @"b", NSEventModifierFlagCommand);
+    AddItem(edit, @"Convert to Cylinder", @selector(convertSelectedToCylinder:), @"c", NSEventModifierFlagCommand);
     AddItem(edit, @"Select / Move", @selector(selectMode:), @"", 0);
     [edit addItem:[NSMenuItem separatorItem]];
     AddItem(edit, @"Place Service", @selector(placeService:), @"", 0);

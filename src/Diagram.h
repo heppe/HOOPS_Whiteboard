@@ -25,6 +25,7 @@ class Diagram {
     int AddNode(NodeKind kind, float x, float y, std::string const& label = "");
     bool AddEdge(int from, int to);
     void RemoveNode(int id);
+    bool SetNodeKind(int id, NodeKind kind);
     void RemoveEdge(int id);
     void Clear();
     void LoadStarterExample();

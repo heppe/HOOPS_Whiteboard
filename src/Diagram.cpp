@@ -193,6 +193,14 @@ void Diagram::RemoveNode(int id) {
                  nodes_.end());
 }
 
+bool Diagram::SetNodeKind(int id, NodeKind kind) {
+    Node* n = FindNode(id);
+    if (!n) return false;
+    n->kind = kind;
+    SizeFor(kind, n->w, n->h);
+    return true;
+}
+
 void Diagram::RemoveEdge(int id) {
     edges_.erase(std::remove_if(edges_.begin(), edges_.end(), [&](Edge const& e) { return e.id == id; }),
                  edges_.end());
