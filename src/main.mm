@@ -39,8 +39,8 @@ static void BuildMenus(void) {
     AddItem(edit, @"Convert to Cylinder", @selector(convertSelectedToCylinder:), @"c", NSEventModifierFlagCommand);
     AddItem(edit, @"Select / Move", @selector(selectMode:), @"", 0);
     [edit addItem:[NSMenuItem separatorItem]];
-    AddItem(edit, @"Place Service", @selector(placeService:), @"", 0);
-    AddItem(edit, @"Place Storage", @selector(placeStorage:), @"", 0);
+    AddItem(edit, @"Place Box", @selector(placeService:), @"", 0);
+    AddItem(edit, @"Place Cylinder", @selector(placeStorage:), @"", 0);
     AddItem(edit, @"Place Event / Queue", @selector(placeEvent:), @"", 0);
     AddItem(edit, @"Place Client", @selector(placeClient:), @"", 0);
     AddItem(edit, @"Connect Nodes", @selector(connectMode:), @"", 0);

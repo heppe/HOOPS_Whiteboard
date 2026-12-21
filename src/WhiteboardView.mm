@@ -8,8 +8,8 @@ namespace {
 
 char const* KindName(NodeKind k) {
     switch (k) {
-        case NodeKind::Service: return "Service";
-        case NodeKind::Storage: return "Storage";
+        case NodeKind::Service: return "Box";
+        case NodeKind::Storage: return "Cylinder";
         case NodeKind::Event: return "Event / Queue";
         case NodeKind::Client: return "Client";
     }
