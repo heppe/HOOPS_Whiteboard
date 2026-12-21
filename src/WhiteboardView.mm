@@ -359,7 +359,10 @@ char const* KindName(NodeKind k) {
         if (connectFrom < 0) {
             if (hit >= 0) { connectFrom = hit; connectDragging = true; }
         } else {
-            if (hit >= 0) diagram.AddEdge(connectFrom, hit);
+            if (hit >= 0 && hit != connectFrom) {
+                diagram.AddEdge(connectFrom, hit);
+                tool = Tool::Select;
+            }
             connectFrom = -1;
             connectDragging = false;
         }
@@ -428,6 +431,7 @@ char const* KindName(NodeKind k) {
         if (hit >= 0 && hit != connectFrom) {
             diagram.AddEdge(connectFrom, hit);
             connectFrom = -1;
+            tool = Tool::Select;
         }
         // Otherwise keep connectFrom set so the user can click the target.
     }
